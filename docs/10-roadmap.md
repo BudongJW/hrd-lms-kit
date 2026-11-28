@@ -11,15 +11,11 @@ Gaps found by comparing the kit with open-source LMSs (Moodle, Canvas, Open edX,
 | Staff two-step login (TOTP), admin IP allow list, idle logout | core (`site`, settings) | 개인정보의 안전성 확보조치 기준 제6조 |
 | Evidence attachments: trainee and staff upload, review inbox (approve, reject, ask for more), audited viewing, health-data consent, 5-year purge date | `evidence` | 운영규정 별표3, 제34조④, 제40조③, 제58조; 개인정보 보호법 제23조 |
 | Dropout and dismissal cases: causes found in attendance, written warning and improvement deadline, notice letters, 3-day appeal with reinstatement, 수강철회 versus 미수료, HRD-Net entry check | `cases` | 운영규정 제35조①~④, 제38조 |
+| Written notices and acknowledgements: versioned documents, portal confirmation with text hash, paper records with scans, signature pack | `acks` | 운영규정 제35조④, 제57조 |
 
 ## Must (next)
 
-### 1. Written notices and acknowledgements
-- Versioned notice pack per course: dismissal rules, Form 20 consent items, survey and last-month allowance notice, safety and insurance information, institution rules
-- Trainees acknowledge in the portal (time, IP, version hash) or staff upload a signed paper copy; every version stays linked to who signed it
-- Basis: 운영규정 제35조④, 제57조
-
-### 2. Retention, purge and privacy requests
+### 1. Retention, purge and privacy requests
 - One retention period per record class (attendance and evidence 5 years, access logs 1 to 2 years, permission logs 3 years); a nightly list of records due; approval by the privacy officer; destruction log
 - Privacy request log (access, correction, deletion, suspension) with the 10-day due date and a per-person export
 - Legal hold blocks purging; statistics keep anonymized counts

@@ -43,6 +43,7 @@ The registry then:
 | `counseling` | optional | Counseling log | `trainees` | `counseling` |
 | `leaves` | optional | Leave requests (trainee) and approval as excused attendance | `attendance` | `leave_requests` |
 | `cases` | optional | Dropout and dismissal cases: causes found in attendance, written warning, notice, appeal, status change, HRD-Net entry (see section 10) | `attendance` | `cases`, `case_steps` |
+| `acks` | optional | Versioned written notices (dismissal rules, personal-data consent, survey and last-period allowance, safety and insurance, trainee rules) and who confirmed which version (see section 11) | `trainees` | `ack_docs`, `ack_records` |
 | `evidence` | optional | Evidence files for leave, attendance corrections, employment and dismissal cases; review inbox, audited viewing (see section 9) | `trainees` | `evidence_files`, `evidence_chunks` |
 | `allowance` | optional | Unit-period rates, training allowance, special allowance, payment list | `attendance` | |
 | `assessments` | optional | Assessment items, weights, scores | `trainees` | `assessments`, `scores` |
@@ -226,4 +227,22 @@ Each case follows fixed steps in order. Nothing changes a trainee's status on it
 - A case can be cancelled until the status step; afterwards only an upheld appeal reverses it
 - Files for a case (signed receipts, statements) are stored with the `evidence` module
 - Pure rules are in `src/modules/cases/rules.ts` with tests in `test/cases.test.ts`
+
+## 11. Written notices and acknowledgements (`acks`)
+
+Documents the institution must give trainees in writing, and proof of who received which version.
+
+| Starting document | Basis | Type |
+|---|---|---|
+| 훈련생 제적 기준 안내 (limits filled in from the institution's policy) | 운영규정 제35조④ (at enrollment) | Read receipt |
+| 개인정보 수집 및 이용 동의 (purpose, items, retention, safeguards, right to refuse without disadvantage) | 제57조①4호, 별지 제20호서식 | Consent, yes or no |
+| 훈련 만족도 조사 및 마지막 단위기간 훈련장려금 안내 | 제57조②, 제33조② | Read receipt |
+| 안전대책 및 보험 가입 안내 | 제57조①1~3호 | Read receipt |
+| 훈련생 관리 기준 (the rules published to the regional office) | 제35조②2호 | Read receipt |
+
+- Create the five with one button, then replace the bracketed parts with the institution's own details. Documents can apply to every course or to one
+- Editing publishes a new version. Every trainee confirms it again; earlier confirmations stay linked to the version they saw
+- In the portal a trainee reads the text and confirms or answers the consent. The record holds the time, IP, browser and a SHA-256 hash of the exact text. A page left open while the text was edited is refused
+- For paper copies staff record the date and answer and can attach the signed scan (stored with `evidence`). The print pack prints every current document per trainee with signature lines
+- Course grid with per-document counts, CSV export, and a banner in the portal while anything is unconfirmed
 

@@ -12,6 +12,7 @@ import { defineModule } from '../types';
 import { hasTable } from '../index';
 import { TraineeEvidence, purgeFiles } from '../evidence';
 import { TraineeCases } from '../cases';
+import { TraineeAcks } from '../acks';
 import { courseOptions, csvResponse, readUpload, safeBack } from '../../lib/http';
 import { ipAllowed, me } from '../../lib/portal';
 
@@ -560,6 +561,7 @@ admin.get('/trainees/:id', need('trainee.read'), async (c) => {
         </Card>
       ) : null}
       <TraineeCases c={c} traineeId={t.id} />
+      <TraineeAcks c={c} traineeId={t.id} courseId={t.course_id} />
       <TraineeEvidence c={c} traineeId={t.id} />
       <p class="muted small">{T.trainee} 개인정보 열람 기록은 감사 로그에 남음.</p>
     </Shell>,
@@ -642,7 +644,7 @@ admin.post('/trainees/:id/delete', need('trainee.write'), async (c) => {
   await db.batch([
     db.prepare('DELETE FROM attendance WHERE trainee_id = ?').bind(t.id),
     ...(hasTable('case_steps') ? [db.prepare('DELETE FROM case_steps WHERE case_id IN (SELECT id FROM cases WHERE trainee_id = ?)').bind(t.id)] : []),
-    ...['counseling', 'scores', 'employment', 'leave_requests', 'cases'].filter(hasTable).map((tb) => db.prepare(`DELETE FROM ${tb} WHERE trainee_id = ?`).bind(t.id)),
+    ...['counseling', 'scores', 'employment', 'leave_requests', 'cases', 'ack_records'].filter(hasTable).map((tb) => db.prepare(`DELETE FROM ${tb} WHERE trainee_id = ?`).bind(t.id)),
     db.prepare('UPDATE users SET active = 0 WHERE id = ?').bind(t.user_id ?? 0),
     db.prepare('DELETE FROM trainees WHERE id = ? AND tenant_id = ?').bind(t.id, tid(c)),
   ]);

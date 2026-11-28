@@ -48,6 +48,7 @@ Open-source LMS template for the administrative side of government-funded vocati
 |  | Employment | Employer, employment insurance, field relevance, regulation-based employment rate, input deadline |
 | Records | Training log | Daily log, list of missing days |
 |  | Notices | Institution-wide or per-course notices |
+|  | Written notices and consent | Dismissal rules, personal-data consent, survey notice, safety and insurance; versioned, confirmed in the portal (time, IP, text hash) or on paper; printable signature pack |
 | Admin | Dashboard | Running courses, today's check-ins, dropout risk, approvals waiting |
 |  | Audit log | Logins, personal-data views, exports, settings changes |
 | Trainee portal | My attendance | Check-in and check-out, rate per unit period, expected allowance, leave request |

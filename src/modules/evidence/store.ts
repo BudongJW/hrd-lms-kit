@@ -18,6 +18,7 @@ export const OWNER_TYPES = {
   employment: '취업 증빙',
   case: '중도탈락 및 제적',
   schedule: '일정 변경 증빙',
+  ack: '고지 문서 서명본',
   other: '기타',
 } as const;
 export type OwnerType = keyof typeof OWNER_TYPES;

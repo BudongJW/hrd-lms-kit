@@ -35,6 +35,7 @@ import lectures from './lectures';
 import deadlines from './deadlines';
 import evidence from './evidence';
 import cases from './cases';
+import acks from './acks';
 
 const ALL_MODULES: ModuleDef[] = [
   // Core (always on)
@@ -53,6 +54,7 @@ const ALL_MODULES: ModuleDef[] = [
   leaves,
   evidence,
   cases,
+  acks,
   allowance,
   assessments,
   completion,

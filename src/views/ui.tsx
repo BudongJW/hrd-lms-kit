@@ -62,6 +62,8 @@ const ERR: Record<string, string> = {
   late80: '훈련일수의 80% 이상을 수강하여 재량 제적 불가 (운영규정 제35조②)',
   order: '처리 순서가 맞지 않음. 화면을 새로 고친 뒤 다시 시도 바람',
   closed_case: '종결된 사건임',
+  nochange: '변경된 내용이 없음',
+  changed: '문서가 수정되었음. 새 판을 읽고 다시 확인 바람',
 };
 
 export const Flash: FC<{ c: Ctx }> = ({ c }) => {
@@ -111,7 +113,7 @@ const Head: FC<{ c: Ctx; title: string }> = ({ c, title }) => {
           href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
         />
       ) : null}
-      <link rel="stylesheet" href="/assets/app.css?v=5" />
+      <link rel="stylesheet" href="/assets/app.css?v=6" />
       <style dangerouslySetInnerHTML={{ __html: brandCss(c) }} />
       <script src="/assets/app.js?v=2" defer></script>
       {c.get('demo') ? (
@@ -375,6 +377,10 @@ const TONE: Record<string, string> = {
   수강철회: 'b',
   중도포기: 'y',
   취소: 'n',
+  확인: 'g',
+  동의: 'g',
+  미동의: 'r',
+  미확인: 'y',
   접수: 'n',
   서류합격: 'b',
   최종합격: 'g',

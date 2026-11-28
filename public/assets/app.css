@@ -395,3 +395,25 @@ input[type='file']:disabled { opacity: 0.6; cursor: not-allowed; }
 @media print {
   .letter { margin: 0; width: auto; min-height: 297mm; }
 }
+
+/* ---------- Written notices and acknowledgements ---------- */
+.ack-grid th { white-space: nowrap; font-size: 13px; }
+.ack { display: inline-block; padding: 1px 6px; border-radius: 6px; }
+.ack.ok { background: var(--g-bg); color: var(--g); }
+.ack.no { background: var(--r-bg); color: var(--r); }
+.ack.old, .ack.none { background: var(--y-bg); color: var(--y); }
+.ack .muted { color: inherit; opacity: 0.75; }
+details.doc-body { margin: 8px 0; }
+details.doc-body summary { cursor: pointer; color: var(--muted); font-size: 13.5px; }
+details.doc-body .pre { margin-top: 8px; padding: 12px; background: var(--n-bg); border-radius: 8px; }
+.ack-text-portal { padding: 14px 16px; background: var(--n-bg); border-radius: 8px; max-height: 420px; overflow: auto; line-height: 1.7; font-size: 14.5px; }
+.ack-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.card.ack-todo { border-color: var(--brand); }
+.ack-banner { display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; margin-bottom: 16px; border-radius: var(--radius); background: var(--y-bg); color: var(--y); border: 1px solid #f0d08a; }
+.ack-banner span { font-size: 13.5px; }
+.ack-page h1.ack-title { font-size: 24px; letter-spacing: 0; margin: 8mm 0 8mm; }
+.ack-text { font-size: 14.5px; line-height: 1.85; }
+.ack-sign { margin-top: auto; padding-top: 10mm; font-size: 15px; }
+.ack-line { display: flex; justify-content: space-between; margin-top: 8mm; }
+.box { display: inline-block; width: 14px; height: 14px; border: 1px solid #333; vertical-align: -2px; margin: 0 4px 0 10px; }
+@media print { .ack-page { break-after: page; } }

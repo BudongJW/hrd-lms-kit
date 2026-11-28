@@ -627,7 +627,7 @@ admin.get('/cases/:id/letter/:type{warning|dismissal}', need('trainee.write', 'c
         <head>
           <meta charset="utf-8" />
           <title>{`${type === 'warning' ? '서면 경고서' : '제적 통보서'} ${t.name}`}</title>
-          <link rel="stylesheet" href="/assets/app.css?v=5" />
+          <link rel="stylesheet" href="/assets/app.css?v=6" />
           <style dangerouslySetInnerHTML={{ __html: `:root{--brand:${color}}` }} />
           <script src="/assets/app.js?v=1" defer></script>
         </head>

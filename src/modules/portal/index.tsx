@@ -11,6 +11,7 @@ import { defineModule } from '../types';
 import { courseOptions, csvResponse, readUpload, safeBack } from '../../lib/http';
 import { ipAllowed, me } from '../../lib/portal';
 import { ACCEPT, HealthConsent } from '../evidence';
+import { pendingCount } from '../acks';
 
 const portal = new Hono<AppEnv>();
 
@@ -58,11 +59,18 @@ portal.get('/', async (c) => {
   const periods = unitPeriods(course.start_date, course.end_date).filter((p) => p.from <= t0);
   const showAllowance = mod(c, 'allowance') && !t.allowance_excluded;
   const evidence = mod(c, 'evidence');
+  const toAck = await pendingCount(c, t.id, course.id);
   const more = evidence
     ? ((await db.prepare("SELECT COUNT(*) AS n FROM evidence_files WHERE trainee_id = ? AND status = '보완요청'").bind(t.id).first<{ n: number }>())?.n ?? 0)
     : 0;
   return c.html(
     <Public c={c} title={`${T.trainee} 포털`} wide>
+      {toAck ? (
+        <a class="ack-banner" href="/me/acks">
+          <strong>확인이 필요한 고지 문서 {toAck}건</strong>
+          <span>내용을 읽고 확인 또는 동의 처리 필요</span>
+        </a>
+      ) : null}
       <div class="portal-head">
         <div>
           <h2>{t.name} 님</h2>
