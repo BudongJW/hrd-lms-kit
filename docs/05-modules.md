@@ -172,6 +172,7 @@ Internal attendance for the institution's own online lectures. It does not repor
 | Evidence | Every 15-second heartbeat: range, credited seconds, rate, hidden flag, IP; browser at start. CSV export per lecture | admin |
 
 - Video sources: MP4 or WebM URLs (R2, Cloudflare Stream downloads, an institution web server, or files under `public/assets`) or YouTube. YouTube's terms do not allow blocking player functions, so seeking and speed are not blocked there; only seconds actually played count
+- Host full-length lectures on R2, Cloudflare Stream or a web server that answers byte-range requests. Workers static assets return whole files, which is fine only for short clips such as the demo videos
 - After the window closes, staff can record 결석 for trainees who did not finish ("인정 기간 종료 미이수자 결석 처리")
 - Rules come from 국민내일배움카드 운영규정 제19조③, 사업주 직업능력개발훈련 지원규정 제11조 (1일 8시간) and common university e-class practice (90%, one-week late window). Institutions set their own values per lecture
 - Demo videos: `tools/video/make_demo_lectures.py` renders the three sample lectures in `public/assets/media`
