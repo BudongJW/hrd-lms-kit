@@ -37,6 +37,7 @@ import evidence from './evidence';
 import cases from './cases';
 import acks from './acks';
 import privacy from './privacy';
+import discord from './discord';
 
 const ALL_MODULES: ModuleDef[] = [
   // Core (always on)
@@ -57,6 +58,7 @@ const ALL_MODULES: ModuleDef[] = [
   cases,
   acks,
   privacy,
+  discord,
   allowance,
   assessments,
   completion,

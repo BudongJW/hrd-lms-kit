@@ -45,6 +45,7 @@ The registry then:
 | `cases` | optional | Dropout and dismissal cases: causes found in attendance, written warning, notice, appeal, status change, HRD-Net entry (see section 10) | `attendance` | `cases`, `case_steps` |
 | `acks` | optional | Versioned written notices (dismissal rules, personal-data consent, survey and last-period allowance, safety and insurance, trainee rules) and who confirmed which version (see section 11) | `trainees` | `ack_docs`, `ack_records` |
 | `privacy` | optional | Retention periods, due list, approved destruction with a register, legal holds, data-subject requests with the 10-day deadline, per-person export (see section 12) | `trainees` | `privacy_settings`, `legal_holds`, `purge_log`, `privacy_requests` |
+| `discord` | optional | Discord community: cohort roles that follow status, notices to course channels, weekday staff alert, `/출석` and `/공지` commands, account linking with consent ([12-discord.md](12-discord.md)) | `trainees` | `discord_settings`, `discord_courses`, `discord_links`, `discord_log` |
 | `evidence` | optional | Evidence files for leave, attendance corrections, employment and dismissal cases; review inbox, audited viewing (see section 9) | `trainees` | `evidence_files`, `evidence_chunks` |
 | `allowance` | optional | Unit-period rates, training allowance, special allowance, payment list | `attendance` | |
 | `assessments` | optional | Assessment items, weights, scores | `trainees` | `assessments`, `scores` |

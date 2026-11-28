@@ -425,7 +425,7 @@ admin.get('/acks/print', need('trainee.read', 'acks'), async (c) => {
         <head>
           <meta charset="utf-8" />
           <title>{`고지 문서 서명본 ${course.name} ${course.cohort}`}</title>
-          <link rel="stylesheet" href="/assets/app.css?v=7" />
+          <link rel="stylesheet" href="/assets/app.css?v=8" />
           <style dangerouslySetInnerHTML={{ __html: `:root{--brand:${color}}` }} />
           <script src="/assets/app.js?v=1" defer></script>
         </head>

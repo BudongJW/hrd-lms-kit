@@ -11,6 +11,7 @@ import { botGuard } from './lib/bots';
 import { clientIp } from './lib/auth';
 import { ensureSchema } from './db/schema';
 import { seedDemo } from './db/seed';
+import { DIGEST_CRON, sendDigests } from './modules/discord';
 import { loadSession } from './lib/auth';
 import { adminGuard, portalGuard } from './lib/ctx';
 import { applyPreview, tenantById, tenantByHost } from './lib/tenant';
@@ -212,7 +213,17 @@ app.onError((err, c) => {
 
 export default {
   fetch: app.fetch,
-  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    // 40 0 * * 1-5 (09:40 KST on weekdays): Discord staff alerts for institutions that turned them on
+    if (event.cron === DIGEST_CRON) {
+      ctx.waitUntil(
+        (async () => {
+          await ensureSchema(env.DB);
+          await sendDigests(env);
+        })(),
+      );
+      return;
+    }
     if (env.DEMO_MODE !== 'true') return;
     ctx.waitUntil(
       (async () => {

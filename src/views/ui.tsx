@@ -68,6 +68,7 @@ const ERR: Record<string, string> = {
   confirm: '확인 문구 칸에 파기를 입력해야 실행됨',
   notdue: '보존 기간이 지나지 않았음',
   hold: '파기 보류 대상이거나 진행 중인 중도탈락 사건이 있어 파기 불가',
+  discord: '디스코드 요청이 실패했음. 최근 전송 기록에서 원인 확인',
 };
 
 export const Flash: FC<{ c: Ctx }> = ({ c }) => {
@@ -117,7 +118,7 @@ const Head: FC<{ c: Ctx; title: string }> = ({ c, title }) => {
           href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
         />
       ) : null}
-      <link rel="stylesheet" href="/assets/app.css?v=7" />
+      <link rel="stylesheet" href="/assets/app.css?v=8" />
       <style dangerouslySetInnerHTML={{ __html: brandCss(c) }} />
       <script src="/assets/app.js?v=3" defer></script>
       {c.get('demo') ? (

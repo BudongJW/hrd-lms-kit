@@ -27,6 +27,12 @@ export interface Env {
   /** Workers rate limiting bindings (optional) */
   RL_AUTH?: RateLimit;
   RL_WRITE?: RateLimit;
+  /** Discord community module (all optional; see docs/12-discord.md) */
+  DISCORD_APP_ID?: string;
+  DISCORD_PUBLIC_KEY?: string;
+  DISCORD_BOT_TOKEN?: string;
+  DISCORD_CLIENT_SECRET?: string;
+  DISCORD_API?: string;
   /** R2 bucket for evidence files (optional; without it files are stored in the database) */
   FILES?: R2Bucket;
 }

@@ -14,6 +14,7 @@ import { seedEvidence } from '../modules/evidence/seed';
 import { seedCases } from '../modules/cases/seed';
 import { seedAcks } from '../modules/acks/seed';
 import { seedPrivacy } from '../modules/privacy/seed';
+import { seedDiscord } from '../modules/discord/seed';
 
 export const DEMO_ACCOUNTS = [
   { login_id: 'demo-admin', label: '기관 관리자', org: '한빛디지털훈련원', desc: '전체 메뉴, 화이트라벨, 권한 설정' },
@@ -462,4 +463,5 @@ export async function seedDemo(db: D1Database): Promise<void> {
   await seedCases(db);
   await seedAcks(db);
   await seedPrivacy(db);
+  await seedDiscord(db);
 }

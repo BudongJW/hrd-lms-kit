@@ -272,6 +272,7 @@ portal.get('/', async (c) => {
         {mod(c, 'acks') ? <a href="/me/acks">고지 문서</a> : null}
         {mod(c, 'evidence') ? <a href="/me/evidence">제출 서류</a> : null}
         {mod(c, 'privacy') ? <a href="/me/privacy">개인정보 열람 및 정정 요구</a> : null}
+        {mod(c, 'discord') ? <a href="/me/discord">디스코드 연결</a> : null}
       </p>
     </Public>,
   );

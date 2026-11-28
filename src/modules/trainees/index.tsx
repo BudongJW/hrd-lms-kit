@@ -13,6 +13,7 @@ import { hasTable } from '../index';
 import { TraineeEvidence, purgeFiles } from '../evidence';
 import { TraineeCases } from '../cases';
 import { TraineeAcks } from '../acks';
+import { discordStatusChanged } from '../discord';
 import { courseOptions, csvResponse, readUpload, safeBack } from '../../lib/http';
 import { ipAllowed, me } from '../../lib/portal';
 
@@ -614,6 +615,7 @@ admin.post('/trainees/:id/status', need('trainee.write'), async (c) => {
     .bind(status, leaving ? date : null, leaving ? str(f.reason, 100) || null : null, t.id, tid(c))
     .run();
   await audit(c, 'trainee.status', t.name, `${t.status} -> ${status}`);
+  discordStatusChanged(c, t.id);
   return go(c, `/admin/trainees/${t.id}`, 'saved');
 });
 
@@ -644,7 +646,7 @@ admin.post('/trainees/:id/delete', need('trainee.write'), async (c) => {
   await db.batch([
     db.prepare('DELETE FROM attendance WHERE trainee_id = ?').bind(t.id),
     ...(hasTable('case_steps') ? [db.prepare('DELETE FROM case_steps WHERE case_id IN (SELECT id FROM cases WHERE trainee_id = ?)').bind(t.id)] : []),
-    ...['counseling', 'scores', 'employment', 'leave_requests', 'cases', 'ack_records'].filter(hasTable).map((tb) => db.prepare(`DELETE FROM ${tb} WHERE trainee_id = ?`).bind(t.id)),
+    ...['counseling', 'scores', 'employment', 'leave_requests', 'cases', 'ack_records', 'discord_links'].filter(hasTable).map((tb) => db.prepare(`DELETE FROM ${tb} WHERE trainee_id = ?`).bind(t.id)),
     db.prepare('UPDATE users SET active = 0 WHERE id = ?').bind(t.user_id ?? 0),
     db.prepare('DELETE FROM trainees WHERE id = ? AND tenant_id = ?').bind(t.id, tid(c)),
   ]);

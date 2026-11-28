@@ -68,6 +68,12 @@ WORK24_COURSE_KEY=
 WORK24_JOB_KEY=
 HRDNET_KEY=
 
+# Discord community (optional, see docs/12-discord.md)
+DISCORD_APP_ID=
+DISCORD_PUBLIC_KEY=
+DISCORD_BOT_TOKEN=
+DISCORD_CLIENT_SECRET=
+
 # Optional: Cloudflare Turnstile on the login and application forms
 TURNSTILE_SITE_KEY=
 TURNSTILE_SECRET=

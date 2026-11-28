@@ -346,7 +346,7 @@ export async function purgeCourse(env: Env, tenantId: number, courseId: number):
   const sub = 'SELECT id FROM trainees WHERE course_id = ?';
   const users = ts.map((t) => t.user_id).filter((x): x is number => !!x);
   const stmts: D1PreparedStatement[] = [
-    ...['attendance', 'counseling', 'scores', 'employment', 'leave_requests', 'ack_records', 'lecture_progress', 'lecture_logs']
+    ...['attendance', 'counseling', 'scores', 'employment', 'leave_requests', 'ack_records', 'lecture_progress', 'lecture_logs', 'discord_links']
       .filter(hasTable)
       .map((tb) => db.prepare(`DELETE FROM ${tb} WHERE trainee_id IN (${sub})`).bind(courseId)),
     ...(hasTable('case_steps') ? [db.prepare(`DELETE FROM case_steps WHERE case_id IN (SELECT id FROM cases WHERE course_id = ?)`).bind(courseId)] : []),

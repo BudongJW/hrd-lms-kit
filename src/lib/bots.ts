@@ -92,7 +92,8 @@ export function isBlockedAgent(ua: string): boolean {
 }
 
 /** Paths every client may read (crawler policy files and the health check) */
-const OPEN_PATHS = /^\/(robots\.txt|sitemap\.xml|health|favicon\.svg|\.well-known\/.*)$/;
+// Discord's command requests are checked by their Ed25519 signature instead
+const OPEN_PATHS = /^\/(robots\.txt|sitemap\.xml|health|favicon\.svg|\.well-known\/.*|discord\/interactions)$/;
 
 export const botGuard: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (c.env.BOT_POLICY === 'off' || OPEN_PATHS.test(c.req.path)) return next();

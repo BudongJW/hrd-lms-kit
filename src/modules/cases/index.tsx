@@ -15,6 +15,7 @@ import { Badge, Card, Empty, Field, Logo, Shell } from '../../views/ui';
 import { rosterDue } from '../deadlines/rules';
 import { defineModule } from '../types';
 import { ACCEPT, MAX_UPLOAD } from '../evidence';
+import { discordStatusChanged } from '../discord';
 import {
   GROUNDS, KINDS, appealDeadline, closesCase, discretionaryAllowed, finalOutcome, leaveType, mandatoryCause, mandatoryDismissalDate, nextStep,
   type CaseKind, type StepDef,
@@ -584,6 +585,7 @@ admin.post('/cases/:id/step', need('trainee.write', 'cases'), async (c) => {
   await db.batch(stmts);
   await audit(c, `case.${s.key}`, t.name, `${KINDS[k.kind].label} ${s.label}${result ? ` ${result}` : ''}`);
   if (s.applies) await audit(c, 'trainee.status', t.name, `${t.status} -> 중도탈락 (사건 ${k.id})`);
+  if (s.applies || early === '원상회복') discordStatusChanged(c, t.id);
   if (early === '원상회복') await audit(c, 'trainee.status', t.name, `중도탈락 -> ${k.prev_status ?? '수강중'} (이의심사 인용, 사건 ${k.id})`);
   return go(c, back, 'saved');
 });
@@ -627,7 +629,7 @@ admin.get('/cases/:id/letter/:type{warning|dismissal}', need('trainee.write', 'c
         <head>
           <meta charset="utf-8" />
           <title>{`${type === 'warning' ? '서면 경고서' : '제적 통보서'} ${t.name}`}</title>
-          <link rel="stylesheet" href="/assets/app.css?v=7" />
+          <link rel="stylesheet" href="/assets/app.css?v=8" />
           <style dangerouslySetInnerHTML={{ __html: `:root{--brand:${color}}` }} />
           <script src="/assets/app.js?v=1" defer></script>
         </head>

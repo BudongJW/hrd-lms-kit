@@ -426,3 +426,9 @@ details.doc-body .pre { margin-top: 8px; padding: 12px; background: var(--n-bg);
 .ledger-head th, .ledger-head td { border: 1px solid #555; padding: 4px 8px; font-size: 11px; }
 .ledger-head th { width: 14%; background: #f3f4f6; }
 .ledger-org { text-align: right; margin: 0 0 8px; }
+
+/* ---------- Discord community ---------- */
+ul.plain { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.discord-preview { white-space: pre-wrap; font-family: inherit; font-size: 13.5px; line-height: 1.6; background: #2b2d31; color: #dbdee1; padding: 14px 16px; border-radius: 8px; margin: 0; max-height: 420px; overflow: auto; }
+.consent-box { border: 1px solid var(--line-strong); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.consent-box ul { margin: 0; }

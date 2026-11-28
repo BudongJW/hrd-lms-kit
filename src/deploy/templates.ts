@@ -156,6 +156,12 @@ WORK24_COURSE_KEY=
 WORK24_JOB_KEY=
 HRDNET_KEY=
 
+# Discord community (optional, see docs/12-discord.md)
+DISCORD_APP_ID=
+DISCORD_PUBLIC_KEY=
+DISCORD_BOT_TOKEN=
+DISCORD_CLIENT_SECRET=
+
 # Optional: Cloudflare Turnstile on the login and application forms
 TURNSTILE_SITE_KEY=
 TURNSTILE_SECRET=
@@ -521,7 +527,7 @@ export function wranglerJsonc(o: PackageOptions): string {
     { "name": "RL_AUTH", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
     { "name": "RL_WRITE", "namespace_id": "1002", "simple": { "limit": 300, "period": 60 } }
   ],${d ? `\n  "routes": [{ "pattern": ${JSON.stringify(d)}, "custom_domain": true }],` : ''}
-  "triggers": { "crons": ["0 19 * * *"] },
+  "triggers": { "crons": ["0 19 * * *", "40 0 * * 1-5"] },
   "observability": { "enabled": true }
 }
 `;

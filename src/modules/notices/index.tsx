@@ -1,7 +1,7 @@
 /** Notices for the institution or a course */
 import { Hono } from 'hono';
 import { WEEKDAY_LABEL } from '../../config';
-import { audit, getCourse, go, listCourses, need, resolveCourse, scheduleOf, terms, tid, today } from '../../lib/ctx';
+import { audit, getCourse, go, listCourses, mod, need, resolveCourse, scheduleOf, terms, tid, today } from '../../lib/ctx';
 import { weekday } from '../../lib/rules';
 import { dateLabel, isDate, str } from '../../lib/util';
 import type { AppEnv } from '../../types';
@@ -9,6 +9,7 @@ import { Card, Confirm, CourseSelect, Empty, Field, Select, Shell, Stat } from '
 import { defineModule } from '../types';
 import { courseOptions, csvResponse, readUpload, safeBack } from '../../lib/http';
 import { ipAllowed, me } from '../../lib/portal';
+import { postNotice } from '../discord';
 
 const admin = new Hono<AppEnv>();
 
@@ -31,6 +32,11 @@ admin.get('/notices', need('notice.write', 'notices'), async (c) => {
           <label class="check field">
             <input type="checkbox" name="pinned" value="1" /> 상단 고정
           </label>
+          {mod(c, 'discord') ? (
+            <label class="check field">
+              <input type="checkbox" name="discord" value="1" /> 디스코드에도 게시
+            </label>
+          ) : null}
           <Field label="제목" wide>
             <input name="title" required maxlength={100} />
           </Field>
@@ -76,6 +82,10 @@ admin.post('/notices', need('notice.write', 'notices'), async (c) => {
     .bind(tid(c), course?.id ?? null, title, body, f.pinned === '1' ? 1 : 0, c.get('user')!.name)
     .run();
   await audit(c, 'notice.create', title);
+  if (f.discord === '1') {
+    const err = await postNotice(c, { title, body, courseId: course?.id ?? null });
+    if (err) return go(c, '/admin/notices', 'e:discord');
+  }
   return go(c, '/admin/notices', 'created');
 });
 

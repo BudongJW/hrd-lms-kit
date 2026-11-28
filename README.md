@@ -48,6 +48,7 @@ Open-source LMS template for the administrative side of government-funded vocati
 |  | Employment | Employer, employment insurance, field relevance, regulation-based employment rate, input deadline |
 | Records | Training log | Daily log, list of missing days |
 |  | Notices | Institution-wide or per-course notices |
+|  | Discord community | Cohort roles that follow enrolment status, notices posted to course channels, weekday staff alert with masked names, `/출석` replies only the trainee sees; webhooks-only mode needs no bot |
 |  | Written notices and consent | Dismissal rules, personal-data consent, survey notice, safety and insurance; versioned, confirmed in the portal (time, IP, text hash) or on paper; printable signature pack |
 | Admin | Dashboard | Running courses, today's check-ins, dropout risk, approvals waiting |
 |  | Audit log | Logins, personal-data views, exports, settings changes |
@@ -185,6 +186,7 @@ test/                unit tests
 - Pick features: [Modules](docs/05-modules.md)
 - Public-sector APIs: [Integrations](docs/06-integrations.md)
 - Other HRD-Net and 고용24 projects on GitHub, and what they taught this kit: [Related projects](docs/11-related-projects.md)
+- Discord server for cohorts (roles, notices, staff alerts, commands): [Discord](docs/12-discord.md)
 - Security, search and crawlers: [Security](docs/07-security.md)
 - Next work and out-of-scope items: [Roadmap](docs/10-roadmap.md)
 - Server size, retention and hosting rules: [Server requirements](docs/08-server-requirements.md)

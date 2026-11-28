@@ -61,6 +61,11 @@ const env = {
   WORK24_COURSE_KEY: envs.WORK24_COURSE_KEY,
   WORK24_JOB_KEY: envs.WORK24_JOB_KEY,
   HRDNET_KEY: envs.HRDNET_KEY,
+  DISCORD_APP_ID: envs.DISCORD_APP_ID,
+  DISCORD_PUBLIC_KEY: envs.DISCORD_PUBLIC_KEY,
+  DISCORD_BOT_TOKEN: envs.DISCORD_BOT_TOKEN,
+  DISCORD_CLIENT_SECRET: envs.DISCORD_CLIENT_SECRET,
+  DISCORD_API: envs.DISCORD_API,
   RL_AUTH: new MemoryRateLimit(Number(envs.RATE_LIMIT_AUTH) || 60, 60) as unknown as RateLimit,
   RL_WRITE: new MemoryRateLimit(Number(envs.RATE_LIMIT_WRITE) || 300, 60) as unknown as RateLimit,
 };
@@ -143,6 +148,11 @@ function daily(hourUtc: number, minuteUtc: number, job: () => void | Promise<voi
 }
 
 if (envs.DEMO_MODE === 'true') daily(19, 0, () => worker.scheduled!({ cron: '0 19 * * *', scheduledTime: Date.now() } as never, env, ctx));
+// Discord staff alerts at 09:40 KST on weekdays (00:40 UTC, Monday to Friday)
+daily(0, 40, () => {
+  const d = new Date().getUTCDay();
+  if (d >= 1 && d <= 5) return worker.scheduled!({ cron: '40 0 * * 1-5', scheduledTime: Date.now() } as never, env, ctx);
+});
 if (BACKUP_DIR && envs.BACKUP_DISABLED !== 'true')
   daily(18, 30, () => {
     const file = backup();
