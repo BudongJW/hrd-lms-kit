@@ -72,6 +72,19 @@ npx wrangler secret put SETUP_TOKEN
 3. Enter the domain (for example `lms.example.ac.kr`)
 4. The zone must be on Cloudflare DNS
 
+### From the command line
+
+Attach domains at deploy time without putting them in `wrangler.jsonc` (handy for forks of this template):
+
+```bash
+npx wrangler deploy --domain lms.example.ac.kr --domain www.lms.example.ac.kr
+```
+
+- The zone must be in the same Cloudflare account (a domain bought through Cloudflare Registrar already is)
+- Cloudflare creates the DNS records and the certificate. A newly registered domain can take a few minutes to resolve
+- The public demo of this repository runs this way: `npx wrangler deploy --var DEMO_MODE:true --domain hrd-lms.site --domain www.hrd-lms.site`
+- Adding a custom domain turns off the `workers.dev` address unless `"workers_dev": true` is set in `wrangler.jsonc`
+
 ### Several institutions (white-label resale)
 
 1. Add each institution's domain as a Custom Domain as above
@@ -124,6 +137,8 @@ npx wrangler deploy
 - Schema changes are applied automatically through `SCHEMA_VERSION` and `MIGRATIONS` in `src/db/schema.ts`
 
 ## 8. Security checklist
+
+Full notes on built-in protections, Turnstile, search registration and AI crawler blocking: [Security](07-security.md).
 
 - `SETUP_TOKEN` can be removed after setup (the setup screen locks once users exist)
 - One account per person, no shared admin accounts

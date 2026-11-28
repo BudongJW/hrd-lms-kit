@@ -4,6 +4,8 @@ import { DEFAULT_BRAND, DEFAULT_MODULES, DEFAULT_POLICY, ROLE_LABEL } from '../.
 import { DEMO_ACCOUNTS } from '../../db/seed';
 import { clientIp, createSession, destroySession, hashPassword, iterations, passwordProblem, verifyPassword } from '../../lib/auth';
 import { audit, go, mod } from '../../lib/ctx';
+import { siteInfo } from '../../lib/seo';
+import { Turnstile, turnstileOk } from '../../lib/turnstile';
 import { periodLabel, str, todayKST } from '../../lib/util';
 import type { AppEnv, Course, Ctx } from '../../types';
 import { Field, Public } from '../../views/ui';
@@ -24,7 +26,7 @@ function home(c: Ctx) {
 web.get('/', async (c) => {
   if (c.get('user')) return c.redirect(home(c));
   if (!c.get('demo')) return c.redirect('/login');
-  return c.html(<Landing demo={c.get('demo')} />);
+  return c.html(<Landing demo={c.get('demo')} site={siteInfo(c)} protect={mod(c, 'protect')} />);
 });
 
 /* ---------- Guided tours (demo only) ---------- */
@@ -69,6 +71,7 @@ web.get('/login', (c) => {
           <Field label="비밀번호">
             <input name="password" type="password" autocomplete="current-password" required maxlength={200} />
           </Field>
+          <Turnstile c={c} />
           <button class="btn block">로그인</button>
         </form>
         {c.get('demo') ? (
@@ -91,11 +94,18 @@ web.post('/login', async (c) => {
   const loginId = str(f.login_id, 60);
   const pw = typeof f.password === 'string' ? f.password : '';
   const db = c.env.DB;
+  if (!(await turnstileOk(c, f))) return go(c, '/login', 'e:bot');
   const fails = await db
     .prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE action = 'login.fail' AND target = ? AND created_at > datetime('now', '-15 minutes')")
     .bind(loginId)
     .first<{ n: number }>();
   if ((fails?.n ?? 0) >= 5) return go(c, '/login', 'e:locked');
+  // Same address trying many accounts (password spraying)
+  const ipFails = await db
+    .prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE action = 'login.fail' AND ip = ? AND created_at > datetime('now', '-15 minutes')")
+    .bind(clientIp(c))
+    .first<{ n: number }>();
+  if ((ipFails?.n ?? 0) >= 30) return go(c, '/login', 'e:locked');
   const u = await db
     .prepare('SELECT id, tenant_id, role, password_hash, active FROM users WHERE login_id = ?')
     .bind(loginId)

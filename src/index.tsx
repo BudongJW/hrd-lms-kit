@@ -6,6 +6,9 @@ import { Hono } from 'hono';
 import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
+import { bodyLimit } from 'hono/body-limit';
+import { botGuard } from './lib/bots';
+import { clientIp } from './lib/auth';
 import { ensureSchema } from './db/schema';
 import { seedDemo } from './db/seed';
 import { loadSession } from './lib/auth';
@@ -29,22 +32,68 @@ const FALLBACK_TENANT: Tenant = {
   modules: DEFAULT_MODULES,
 };
 
+/* 1. Crawler policy: AI crawlers and scraping tools get 403 before any database work (src/lib/bots.ts) */
+app.use('*', botGuard);
+
+/* 2. Security headers */
+const TURNSTILE = 'https://challenges.cloudflare.com';
 app.use(
   '*',
   secureHeaders({
+    strictTransportSecurity: 'max-age=63072000; includeSubDomains',
     xFrameOptions: 'DENY',
     referrerPolicy: 'same-origin',
+    crossOriginOpenerPolicy: 'same-origin',
+    crossOriginResourcePolicy: 'same-origin',
+    permissionsPolicy: {
+      camera: [],
+      microphone: [],
+      geolocation: [],
+      payment: [],
+      usb: [],
+      serial: [],
+      bluetooth: [],
+      hid: [],
+      browsingTopics: [],
+    },
     contentSecurityPolicy: {
       defaultSrc: ["'self'"],
+      baseUri: ["'self'"],
+      objectSrc: ["'none'"],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net'],
       fontSrc: ["'self'", 'https://cdn.jsdelivr.net', 'data:'],
       imgSrc: ["'self'", 'https:', 'data:'],
-      scriptSrc: ["'self'"],
+      scriptSrc: ["'self'", TURNSTILE],
+      frameSrc: [TURNSTILE],
+      connectSrc: ["'self'"],
       formAction: ["'self'"],
       frameAncestors: ["'none'"],
     },
   }),
 );
+
+/* 3. Indexing and AI-use signals. App screens are never indexed; nothing may be used for AI training */
+const PUBLIC_PAGE = /^\/(intro)?$/;
+app.use('*', async (c, next) => {
+  await next();
+  const open = c.get('demo') && PUBLIC_PAGE.test(c.req.path);
+  if (!c.res.headers.has('X-Robots-Tag')) c.res.headers.set('X-Robots-Tag', open ? 'noai, noimageai' : 'noindex, nofollow, noai, noimageai');
+  c.res.headers.set('tdm-reservation', '1');
+});
+
+/* 4. Request size and rate limits for form posts (bindings are optional, see wrangler.jsonc) */
+app.use('*', async (c, next) => {
+  if (c.req.method !== 'POST') return next();
+  const ip = clientIp(c) || 'unknown';
+  const auth = /^\/(login|setup|apply|tour)(\/|$)/.test(c.req.path);
+  const limiter = auth ? c.env.RL_AUTH : c.env.RL_WRITE;
+  if (limiter) {
+    const { success } = await limiter.limit({ key: `${auth ? 'auth' : 'write'}:${ip}` });
+    if (!success) return c.text('요청이 너무 많음. 1분 후 다시 시도 바람.', 429, { 'Retry-After': '60' });
+  }
+  return next();
+});
+app.use('*', bodyLimit({ maxSize: 4 * 1024 * 1024, onError: (c) => c.text('요청 용량 초과 (최대 4MB)', 413) }));
 app.use('*', csrf());
 
 /* Schema, demo data, session, tenant resolution */

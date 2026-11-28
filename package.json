@@ -12,7 +12,9 @@
     "deploy:demo": "wrangler deploy --var DEMO_MODE:true",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/**/*.test.ts\"",
-    "imagegen": "python tools/imagegen/generate.py"
+    "imagegen": "python tools/imagegen/generate.py",
+    "og": "node tools/og/render.mjs",
+    "intro:pdf": "node tools/og/render.mjs --pdf http://localhost:8787/intro?print=1"
   },
   "dependencies": {
     "hono": "^4.13.23"

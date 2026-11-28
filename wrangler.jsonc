@@ -3,6 +3,8 @@
   "name": "hrd-lms-kit",
   "main": "src/index.tsx",
   "compatibility_date": "2026-11-01",
+  // Keep the *.workers.dev address even when custom domains are attached
+  "workers_dev": true,
   "assets": {
     "directory": "./public"
   },
@@ -17,8 +19,18 @@
     // Demo mode: "true" seeds synthetic data and resets it daily
     "DEMO_MODE": "false",
     // PBKDF2 iterations (Workers maximum is 100000). Lower to ~20000 on the free plan if logins fail with error 1102
-    "PBKDF2_ITERATIONS": "100000"
+    "PBKDF2_ITERATIONS": "100000",
+    // Public address used for canonical links and the sitemap (optional)
+    "SITE_URL": "",
+    // "off" turns off the 403 response for AI crawlers and scraping tools
+    "BOT_POLICY": "block-ai"
   },
+  // Per-IP limits for form posts. Login, setup, application and tour posts use RL_AUTH;
+  // every other POST uses RL_WRITE. Remove this block to run without limits.
+  "ratelimits": [
+    { "name": "RL_AUTH", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_WRITE", "namespace_id": "1002", "simple": { "limit": 300, "period": 60 } }
+  ],
   // Daily at 19:00 UTC (04:00 KST). Resets data only in demo mode.
   "triggers": {
     "crons": ["0 19 * * *"]

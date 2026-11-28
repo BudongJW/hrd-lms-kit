@@ -33,36 +33,39 @@
       items.forEach(function (el) { io.observe(el); });
     }
 
-    // White-label switcher: click a swatch or let it rotate
+    // White-label showcase: tabs switch the LMS screen. The progress line on the active tab
+    // is a CSS animation; when it ends the next institution is shown. Hover or scrolling away pauses it.
     var wl = document.querySelector('[data-wl]');
     if (wl) {
-      var sws = wl.querySelectorAll('.sw');
-      var name = wl.querySelector('[data-wl-name]');
-      var term = wl.querySelector('[data-wl-term]');
-      var idx = 0, timer = null;
-      var apply = function (i) {
+      var tabs = wl.querySelectorAll('.wl-tab');
+      var screens = wl.querySelectorAll('.wl-screen');
+      var domain = wl.querySelector('[data-wl-domain]');
+      var idx = 0;
+      var show = function (i) {
         idx = i;
-        sws.forEach(function (s, k) { s.classList.toggle('on', k === i); });
-        var s = sws[i];
-        wl.style.setProperty('--c', s.getAttribute('data-c'));
-        name.textContent = s.getAttribute('data-n');
-        term.textContent = s.getAttribute('data-t');
-        wl.classList.remove('flash');
-        void wl.offsetWidth;
-        wl.classList.add('flash');
+        tabs.forEach(function (t, k) {
+          t.classList.toggle('on', k === i);
+          t.setAttribute('aria-selected', k === i ? 'true' : 'false');
+        });
+        screens.forEach(function (s, k) {
+          s.classList.toggle('on', k === i);
+          s.setAttribute('aria-hidden', k === i ? 'false' : 'true');
+        });
+        if (domain) domain.textContent = tabs[i].getAttribute('data-domain');
       };
-      var start = function () {
-        if (reduce) return;
-        stop();
-        timer = setInterval(function () { apply((idx + 1) % sws.length); }, 2800);
-      };
-      var stop = function () { if (timer) clearInterval(timer); timer = null; };
-      sws.forEach(function (s, i) {
-        s.addEventListener('click', function () { apply(i); start(); });
+      tabs.forEach(function (t, i) {
+        t.addEventListener('click', function () { if (i !== idx) show(i); });
       });
-      wl.addEventListener('mouseenter', stop);
-      wl.addEventListener('mouseleave', start);
-      start();
+      wl.addEventListener('animationend', function (e) {
+        if (e.animationName === 'wlprog') show((idx + 1) % tabs.length);
+      });
+      wl.addEventListener('mouseenter', function () { wl.classList.add('hold'); });
+      wl.addEventListener('mouseleave', function () { wl.classList.remove('hold'); });
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) { wl.classList.toggle('away', !e.isIntersecting); });
+        }, { threshold: 0.25 }).observe(wl);
+      }
     }
   });
 })();

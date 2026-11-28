@@ -3,6 +3,9 @@ import type { Child, FC } from 'hono/jsx';
 import { raw } from 'hono/html';
 import { PRODUCT } from '../config';
 import { Icon } from './icons';
+import { WhiteLabelShowcase } from './whitelabel';
+import { SeoMeta, SITE_DESC, type SiteInfo } from '../lib/seo';
+import { PROTECT_SCRIPT } from '../modules/protect';
 
 /* ---------- Device mockups ---------- */
 
@@ -136,19 +139,21 @@ const ROLES = [
   { role: 'trainee', name: '교육생', img: 'role-trainee', steps: [['door', '입실'], ['chart', '출석률'], ['note', '공가 신청']], tone: 'violet' },
 ];
 
-export const Landing: FC<{ demo: boolean }> = ({ demo }) => (
+export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = ({ demo, site, protect }) => (
   <>
     {raw('<!doctype html>')}
     <html lang="ko">
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>HRD 키트 | 훈련행정 LMS</title>
-        <meta name="description" content="출결, 훈련장려금, 수료, 취업 행정을 처리하는 오픈소스 LMS" />
+        <title>HRD 키트 | KDT, AI 캠퍼스 훈련행정 LMS</title>
+        <SeoMeta site={site} path="/" title="HRD 키트 | KDT, AI 캠퍼스 훈련행정 LMS" description={SITE_DESC} home />
         <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+        {protect ? <script src={PROTECT_SCRIPT} defer></script> : null}
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-        <link rel="stylesheet" href="/assets/landing.css?v=1" />
-        <script src="/assets/landing.js?v=1" defer></script>
+        <link rel="stylesheet" href="/assets/landing.css?v=3" />
+        <script src="/assets/landing.js?v=2" defer></script>
       </head>
       <body class="lp">
         <header class="lp-head">
@@ -184,7 +189,7 @@ export const Landing: FC<{ demo: boolean }> = ({ demo }) => (
             <p>출결부터 장려금, 수료, 취업까지 한 곳에서</p>
             <div class="cta">
               <a href="#tour" class="lp-btn">
-                역할별 체험 시작
+                체험하기
               </a>
               <a href={PRODUCT.repo} class="lp-btn ghost" rel="noopener">
                 <Icon name="git" /> 소스코드
@@ -307,53 +312,8 @@ export const Landing: FC<{ demo: boolean }> = ({ demo }) => (
         <section class="brand" id="brand">
           <p class="kicker reveal">White-label</p>
           <h2 class="reveal">기관마다 다른 모습으로</h2>
-          <div class="wl reveal" data-wl>
-            <div class="wl-swatches" role="tablist" aria-label="브랜드 예시">
-              <button class="sw on" data-c="#1f4fbf" data-n="한빛디지털훈련원" data-t="훈련생" style="--c:#1f4fbf" aria-label="한빛"></button>
-              <button class="sw" data-c="#0f766e" data-n="누리 AI 캠퍼스" data-t="교육생" style="--c:#0f766e" aria-label="누리"></button>
-              <button class="sw" data-c="#9333ea" data-n="샘플대학교 사업단" data-t="수강생" style="--c:#9333ea" aria-label="샘플대학교"></button>
-              <button class="sw" data-c="#ea580c" data-n="미래기술아카데미" data-t="연수생" style="--c:#ea580c" aria-label="미래기술"></button>
-            </div>
-            <div class="laptop">
-              <div class="lt-screen">
-                <aside class="lt-side">
-                  <span class="lt-logo"></span>
-                  <i></i>
-                  <i class="on"></i>
-                  <i></i>
-                  <i></i>
-                  <i></i>
-                </aside>
-                <div class="lt-main">
-                  <div class="lt-top">
-                    <b data-wl-name>한빛디지털훈련원</b>
-                    <span class="lt-pill">
-                      <span data-wl-term>훈련생</span> 명부
-                    </span>
-                  </div>
-                  <div class="lt-tiles">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                  </div>
-                  <div class="lt-grid">
-                    <div class="lt-rows">
-                      <Bar w={88} />
-                      <Bar w={72} />
-                      <Bar w={95} />
-                      <Bar w={60} />
-                    </div>
-                    <div class="lt-chart">
-                      {[55, 80, 65, 92, 74, 88].map((h, i) => (
-                        <i style={`--h:${h}%;--i:${i}`}></i>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="lt-base"></div>
-            </div>
-          </div>
+          <p class="sub reveal">같은 LMS를 기관별 도메인, 로고, 화면 구성, 용어로 운영해요</p>
+          <WhiteLabelShowcase />
         </section>
 
         {/* CTA */}

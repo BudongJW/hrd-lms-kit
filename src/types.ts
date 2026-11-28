@@ -6,6 +6,25 @@ export interface Env {
   DEMO_MODE?: string;
   SETUP_TOKEN?: string;
   PBKDF2_ITERATIONS?: string;
+  /** Public-sector API keys (Worker secrets, all optional; see docs/06-integrations.md) */
+  DATA_GO_KR_KEY?: string;
+  WORK24_COURSE_KEY?: string;
+  WORK24_JOB_KEY?: string;
+  /** HRD-Net Open API key (training institution members only), used for attendance reconciliation */
+  HRDNET_KEY?: string;
+  /** Public site address for canonical links and the sitemap, e.g. https://hrd-lms.site */
+  SITE_URL?: string;
+  /** Search Console and Naver Search Advisor ownership tokens (optional) */
+  GOOGLE_SITE_VERIFICATION?: string;
+  NAVER_SITE_VERIFICATION?: string;
+  /** "off" disables the AI crawler and scraper 403 check */
+  BOT_POLICY?: string;
+  /** Cloudflare Turnstile on login and application forms (optional, both required to enable) */
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET?: string;
+  /** Workers rate limiting bindings (optional) */
+  RL_AUTH?: RateLimit;
+  RL_WRITE?: RateLimit;
 }
 
 export interface Tenant {

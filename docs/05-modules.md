@@ -38,6 +38,7 @@ The registry then:
 | `attendance` | core | Daily entry, monthly sheet, manual entry ledger, HRD-Net CSV import | `trainees` | `attendance` |
 | `portal` | core | Trainee home: today, attendance rate, expected allowance | `attendance` | |
 | `settings` | core | Users, white-label, policy, feature toggles, tenants, audit log | | |
+| `seo` | core | `robots.txt`, sitemap, `security.txt`, TDM reservation (AI crawler refusal) | | |
 | `applicants` | optional | Public course listing, online application, selection, enrollment | `trainees` | `applicants` |
 | `counseling` | optional | Counseling log | `trainees` | `counseling` |
 | `leaves` | optional | Leave requests (trainee) and approval as excused attendance | `attendance` | `leave_requests` |
@@ -48,8 +49,9 @@ The registry then:
 | `logs` | optional | Daily training log and missing-day check | `courses` | `training_logs` |
 | `notices` | optional | Notices for the institution or a course | | `notices` |
 | `selfCheckin` | optional | Check-in and check-out buttons in the trainee portal | `attendance` | |
-| `integrations` | optional | Public-sector APIs (Work24 courses and jobs, holidays, business status, Q-Net) | `courses` | `api_cache` |
+| `integrations` | optional | Public-sector APIs: holidays, Work24 courses and jobs, business status, Q-Net exams, HRD-Net attendance check | `courses`, `attendance` | `api_cache`, `biz_checks` |
 | `intro` | optional | Service intro deck at `/intro` and the PDF download | | |
+| `protect` | optional | Blocks right-click, drag and developer-tool shortcuts on every page (deterrent) | | |
 
 Platform tables (`meta`, `tenants`, `users`, `sessions`, `audit_logs`) live in `src/db/schema.ts`.
 
@@ -145,7 +147,8 @@ const pay = allowance(s, DEFAULT_POLICY, { dailyHours: 8, totalHours: 960 });
 - Export after editing `src/modules/intro/index.tsx`:
 
 ```bash
-npm run dev:demo
-chrome --headless=new --no-pdf-header-footer --virtual-time-budget=10000 \
-  --print-to-pdf=public/assets/download/hrd-lms-kit-intro.pdf "http://localhost:8787/intro?print=1"
+npm run dev:demo      # in one terminal
+npm run intro:pdf     # in another: rebuilds the PDF, the share image and the touch icon
 ```
+
+The script finds Chrome or Edge automatically (set `CHROME` otherwise) and sends a normal browser User-Agent, because the app refuses headless clients.

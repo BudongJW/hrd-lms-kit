@@ -4,6 +4,7 @@ import { raw } from 'hono/html';
 import { PRODUCT, ROLE_LABEL } from '../config';
 import { MODULE_LIST } from '../modules';
 import { SECTIONS } from '../modules/types';
+import { PROTECT_SCRIPT } from '../modules/protect';
 import { can, mod, terms } from '../lib/ctx';
 import { inkFor, isHex } from '../lib/util';
 import type { Course, Ctx } from '../types';
@@ -33,6 +34,8 @@ const ERR: Record<string, string> = {
   dup: '이미 등록된 자료임',
   login: '아이디 또는 비밀번호가 올바르지 않음',
   locked: '로그인 실패 횟수 초과. 15분 후 다시 시도 바람',
+  bot: '자동 입력 방지 확인에 실패함. 다시 시도 바람',
+  api: '외부 기관 API 호출에 실패함. 키와 신청 범위를 확인 바람',
   token: '설치 토큰이 올바르지 않음',
   notoken: '서버에 SETUP_TOKEN 이 설정되지 않았음',
   ip: '허용된 장소(IP)에서만 입퇴실 가능',
@@ -99,6 +102,7 @@ const Head: FC<{ c: Ctx; title: string }> = ({ c, title }) => {
           <script src="/assets/tour.js?v=1" defer></script>
         </>
       ) : null}
+      {mod(c, 'protect') ? <script src={PROTECT_SCRIPT} defer></script> : null}
     </head>
   );
 };

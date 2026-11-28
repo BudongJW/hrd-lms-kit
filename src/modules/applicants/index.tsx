@@ -12,6 +12,7 @@ import { DEMO_ACCOUNTS } from '../../db/seed';
 import { Landing } from '../../views/landing';
 import { defineModule } from '../types';
 import { courseOptions, csvResponse, readUpload, safeBack } from '../../lib/http';
+import { Turnstile, turnstileOk } from '../../lib/turnstile';
 import { ipAllowed, me } from '../../lib/portal';
 
 const admin = new Hono<AppEnv>();
@@ -311,6 +312,7 @@ web.get('/apply/:id', async (c) => {
               <input type="checkbox" name="consent" value="1" required /> 위 내용에 동의함
             </label>
           </div>
+          <Turnstile c={c} />
           <button class="btn block">제출</button>
         </form>
       </div>
@@ -326,6 +328,7 @@ web.post('/apply/:id', async (c) => {
   const f = await c.req.parseBody();
   const back = `/apply/${x.id}`;
   if (str(f.website)) return go(c, back, 'applied_form'); // honeypot field against bots
+  if (!(await turnstileOk(c, f))) return go(c, back, 'e:bot');
   const db = c.env.DB;
   const ip = clientIp(c);
   const recent = await db

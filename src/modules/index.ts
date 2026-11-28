@@ -28,6 +28,8 @@ import notices from './notices';
 import selfCheckin from './selfCheckin';
 import integrations from './integrations';
 import intro from './intro';
+import seo from './seo';
+import protect from './protect';
 
 export const MODULE_LIST: ModuleDef[] = [
   // Core (always on)
@@ -38,6 +40,7 @@ export const MODULE_LIST: ModuleDef[] = [
   attendance,
   portal,
   settings,
+  seo,
   // Optional
   applicants,
   counseling,
@@ -51,6 +54,7 @@ export const MODULE_LIST: ModuleDef[] = [
   selfCheckin,
   integrations,
   intro,
+  protect,
 ];
 
 const BY_KEY = new Map(MODULE_LIST.map((m) => [m.key, m]));

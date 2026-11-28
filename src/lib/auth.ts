@@ -5,6 +5,9 @@ import type { Ctx, SessionUser } from '../types';
 
 const enc = new TextEncoder();
 export const SESSION_COOKIE = 'lms_sid';
+/** Over HTTPS the cookie uses the __Host- prefix: Secure, path=/ and no Domain are then enforced by the browser */
+const secure = (c: Ctx) => new URL(c.req.url).protocol === 'https:';
+const cookieName = (c: Ctx) => (secure(c) ? `__Host-${SESSION_COOKIE}` : SESSION_COOKIE);
 const SESSION_HOURS = 12;
 
 function b64(buf: ArrayBuffer | Uint8Array): string {
@@ -70,9 +73,9 @@ export async function createSession(c: Ctx, userId: number, tenantId: number): P
     .bind(id, userId, tenantId, expires, clientIp(c), (c.req.header('user-agent') ?? '').slice(0, 200))
     .run();
   await c.env.DB.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").bind(userId).run();
-  setCookie(c, SESSION_COOKIE, id, {
+  setCookie(c, cookieName(c), id, {
     httpOnly: true,
-    secure: new URL(c.req.url).protocol === 'https:',
+    secure: secure(c),
     sameSite: 'Lax',
     path: '/',
     maxAge: SESSION_HOURS * 3600,
@@ -80,7 +83,7 @@ export async function createSession(c: Ctx, userId: number, tenantId: number): P
 }
 
 export async function loadSession(c: Ctx): Promise<SessionUser | null> {
-  const sid = getCookie(c, SESSION_COOKIE);
+  const sid = getCookie(c, cookieName(c));
   if (!sid || !/^[0-9a-f]{64}$/.test(sid)) return null;
   const row = await c.env.DB.prepare(
     `SELECT s.id AS session_id, s.tenant_id AS active_tenant_id, s.expires_at,
@@ -113,9 +116,9 @@ export async function loadSession(c: Ctx): Promise<SessionUser | null> {
 }
 
 export async function destroySession(c: Ctx): Promise<void> {
-  const sid = getCookie(c, SESSION_COOKIE);
+  const sid = getCookie(c, cookieName(c));
   if (sid) await c.env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(sid).run();
-  deleteCookie(c, SESSION_COOKIE, { path: '/' });
+  deleteCookie(c, cookieName(c), { path: '/', secure: secure(c) });
 }
 
 export function clientIp(c: Ctx): string {

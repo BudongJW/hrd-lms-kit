@@ -131,6 +131,9 @@ src/
   lib/rules.ts       attendance, unit periods, rates, allowances, completion, dismissal (pure functions)
   lib/stats.ts       per-course attendance statistics
   lib/auth.ts        password hashing and sessions
+  lib/bots.ts        AI crawler and scraper policy
+  lib/seo.tsx        search and share metadata for public pages
+  lib/turnstile.tsx  optional Cloudflare Turnstile check
   lib/tenant.ts      tenant lookup and white-label merge
   db/schema.ts       platform tables, schema sync for module tables
   db/seed.ts         demo data
@@ -139,6 +142,7 @@ src/
   modules/           one folder per feature (routes, menu, tables) + registry in modules/index.ts
 public/assets/       stylesheet, scripts, guided tour, images
 tools/imagegen/      local image generation script (CPU)
+tools/og/            share image, touch icon and intro PDF renderer (headless Chrome)
 docs/                research and guides
 test/                unit tests
 ```
@@ -147,6 +151,7 @@ test/                unit tests
 - Customization guide: [Customization](docs/04-customization.md)
 - Pick features: [Modules](docs/05-modules.md)
 - Public-sector APIs: [Integrations](docs/06-integrations.md)
+- Security, search and crawlers: [Security](docs/07-security.md)
 
 ## 7. Notes
 
@@ -175,4 +180,13 @@ Each feature is a self-contained module (`src/modules/<key>/`) that brings its o
 - Per institution: switch optional modules on or off in Admin, 기능 사용 설정
 - Reuse elsewhere: `src/lib/rules.ts` (attendance and allowance rules) and `public/assets/tour.js` have no dependencies
 
-Core: site, dashboard, courses, trainees, attendance, portal, settings. Optional: applicants, counseling, leaves, allowance, assessments, completion, employment, logs, notices, selfCheckin, integrations, intro. Details in [docs/05-modules.md](docs/05-modules.md).
+Core: site, dashboard, courses, trainees, attendance, portal, settings, seo. Optional: applicants, counseling, leaves, allowance, assessments, completion, employment, logs, notices, selfCheckin, integrations, intro, protect. Details in [docs/05-modules.md](docs/05-modules.md).
+
+## 10. Security, search and crawlers
+
+- Security headers (CSP, HSTS, frame and permission limits), `__Host-` session cookie, CSRF check, per-account and per-IP login lockout, per-IP rate limits, 4 MB request limit
+- Optional Cloudflare Turnstile on the login and application forms
+- Public pages carry title, description, canonical, Open Graph and JSON-LD tags; `/robots.txt` and `/sitemap.xml` are generated. Institution deployments stay out of search
+- AI crawlers are refused in `robots.txt`, by `noai` and TDM reservation signals, and with a 403 from the Worker
+- Optional screen protection module blocks right-click, drag and developer-tool shortcuts (a deterrent only)
+- Details, Search Console and Naver registration, Cloudflare bot settings: [docs/07-security.md](docs/07-security.md). Vulnerability reports: [SECURITY.md](SECURITY.md)

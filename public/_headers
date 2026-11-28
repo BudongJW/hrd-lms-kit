@@ -1,0 +1,21 @@
+# Headers for static files (Workers static assets). Pages are covered in src/index.tsx.
+/*
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  Referrer-Policy: same-origin
+  X-Robots-Tag: noai, noimageai
+  tdm-reservation: 1
+
+/assets/*.js
+  Cache-Control: public, max-age=86400
+  Cross-Origin-Resource-Policy: same-origin
+
+/assets/*.css
+  Cache-Control: public, max-age=86400
+  Cross-Origin-Resource-Policy: same-origin
+
+/assets/img/*
+  Cache-Control: public, max-age=604800
+
+/assets/download/*
+  Cache-Control: public, max-age=86400

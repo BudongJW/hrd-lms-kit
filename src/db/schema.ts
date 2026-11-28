@@ -62,6 +62,7 @@ export const CORE_TABLES: string[] = [
   )`,
   'CREATE INDEX IF NOT EXISTS idx_audit_tenant ON audit_logs (tenant_id, created_at)',
   'CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_logs (action, target, created_at)',
+  'CREATE INDEX IF NOT EXISTS idx_audit_ip ON audit_logs (action, ip, created_at)',
   'CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id)',
 ];
 

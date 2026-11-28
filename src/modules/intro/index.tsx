@@ -10,6 +10,9 @@ import { PRODUCT } from '../../config';
 import type { AppEnv } from '../../types';
 import { Icon } from '../../views/icons';
 import { defineModule } from '../types';
+import { mod } from '../../lib/ctx';
+import { SeoMeta, siteInfo, type SiteInfo } from '../../lib/seo';
+import { PROTECT_SCRIPT } from '../protect';
 
 const web = new Hono<AppEnv>();
 
@@ -40,18 +43,24 @@ const Tile: FC<{ icon: string; t: string; d: string; tone?: string }> = ({ icon,
   </div>
 );
 
-const Deck: FC<{ print: boolean }> = ({ print }) => (
+const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print, site, protect }) => (
   <>
     {raw('<!doctype html>')}
     <html lang="ko">
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>HRD 키트 서비스 소개</title>
-        <meta name="description" content="HRD 키트 서비스 소개 자료 (출결, 훈련장려금, 수료, 취업 행정 LMS)" />
+        <title>HRD 키트 서비스 소개 자료 | 훈련행정 LMS</title>
+        <SeoMeta
+          site={site}
+          path="/intro"
+          title="HRD 키트 서비스 소개 자료"
+          description="KDT, AI 캠퍼스 훈련기관의 출결, 훈련장려금, 수료, 취업 행정을 줄이는 HRD 키트 소개 자료. PDF로 내려받기 가능"
+        />
+        {protect && !print ? <script src={PROTECT_SCRIPT} defer></script> : null}
         <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml" />
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-        <link rel="stylesheet" href="/assets/intro.css?v=2" />
+        <link rel="stylesheet" href="/assets/intro.css?v=3" />
       </head>
       <body class={print ? 'deck print' : 'deck'}>
         {print ? null : (
@@ -291,9 +300,10 @@ const Deck: FC<{ print: boolean }> = ({ print }) => (
               <b>HRD 키트</b>
             </div>
             {[
+              ['door', 'HRD-Net', '공식 출결과 대조'],
               ['search', '고용24', '훈련과정 불러오기'],
-              ['briefcase', '고용24', '채용정보 추천'],
-              ['calendar', '공공데이터포털', '공휴일 자동 반영'],
+              ['briefcase', '고용24', '채용정보 조회'],
+              ['calendar', '한국천문연구원', '공휴일 반영'],
               ['building', '국세청', '취업처 사업자 확인'],
               ['award', 'Q-Net', '자격시험 일정'],
             ].map(([ic, who, what], i) => (
@@ -368,7 +378,7 @@ const Deck: FC<{ print: boolean }> = ({ print }) => (
   </>
 );
 
-web.get('/intro', (c) => c.html(<Deck print={c.req.query('print') === '1'} />));
+web.get('/intro', (c) => c.html(<Deck print={c.req.query('print') === '1'} site={siteInfo(c)} protect={mod(c, 'protect')} />));
 
 export default defineModule({
   key: 'intro',
