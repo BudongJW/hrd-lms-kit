@@ -1,34 +1,27 @@
-/** Trainee portal: check-in, rates, expected allowance, leave, notices */
+/** Trainee portal home: today, attendance rate, expected allowance, notices */
 import { Hono } from 'hono';
-import { LEAVE_KINDS, WEEKDAY_LABEL } from '../config';
-import { clientIp } from '../lib/auth';
-import { audit, daysFor, getCourse, go, mod, scheduleOf, statusMap, terms } from '../lib/ctx';
-import { allowance, judgeTimes, summarize, unitPeriods, weekday } from '../lib/rules';
-import { dateLabel, isDate, pct, str, timeKST, todayKST, won } from '../lib/util';
-import type { AppEnv, AttRow, Ctx, Trainee } from '../types';
-import { Badge, Card, Empty, Field, Meter, Public, Select, Stat } from '../views/ui';
+import { LEAVE_KINDS, WEEKDAY_LABEL } from '../../config';
+import { clientIp } from '../../lib/auth';
+import { audit, daysFor, getCourse, go, mod, scheduleOf, statusMap, terms } from '../../lib/ctx';
+import { allowance, judgeTimes, summarize, unitPeriods, weekday } from '../../lib/rules';
+import { dateLabel, isDate, pct, str, timeKST, todayKST, won } from '../../lib/util';
+import type { AppEnv, AttRow, Ctx, Trainee } from '../../types';
+import { Badge, Card, Empty, Field, Meter, Public, Select, Stat } from '../../views/ui';
+import { defineModule } from '../types';
+import { courseOptions, csvResponse, readUpload, safeBack } from '../../lib/http';
+import { ipAllowed, me } from '../../lib/portal';
 
-const r = new Hono<AppEnv>();
+const portal = new Hono<AppEnv>();
 
-r.use('*', async (c, next) => {
+portal.use('*', async (c, next) => {
   const u = c.get('user');
   if (!u) return c.redirect('/login');
   if (u.role !== 'trainee') return c.redirect('/admin');
   await next();
 });
 
-async function me(c: Ctx): Promise<Trainee | null> {
-  return c.env.DB.prepare('SELECT * FROM trainees WHERE user_id = ? AND tenant_id = ? ORDER BY id DESC').bind(c.get('user')!.id, c.get('tenant').id).first<Trainee>();
-}
 
-function ipAllowed(c: Ctx): boolean {
-  const list = c.get('tenant').policy.checkinIps.split(',').map((s) => s.trim()).filter(Boolean);
-  if (!list.length) return true;
-  const ip = clientIp(c);
-  return list.some((p) => ip === p || ip.startsWith(p));
-}
-
-r.get('/', async (c) => {
+portal.get('/', async (c) => {
   const t = await me(c);
   const T = terms(c);
   if (!t)
@@ -44,11 +37,15 @@ r.get('/', async (c) => {
   const [days, { results: rows }, { results: leaves }, { results: notices }] = await Promise.all([
     scheduleOf(c, course),
     db.prepare('SELECT * FROM attendance WHERE trainee_id = ? ORDER BY date DESC').bind(t.id).all<AttRow>(),
-    db.prepare('SELECT * FROM leave_requests WHERE trainee_id = ? ORDER BY date DESC LIMIT 10').bind(t.id).all<{ id: number; date: string; kind: string; reason: string | null; status: string }>(),
-    db
-      .prepare('SELECT * FROM notices WHERE tenant_id = ? AND (course_id IS NULL OR course_id = ?) ORDER BY pinned DESC, created_at DESC LIMIT 10')
-      .bind(c.get('tenant').id, course.id)
-      .all<{ id: number; title: string; body: string; pinned: number; created_at: string }>(),
+    mod(c, 'leaves')
+      ? db.prepare('SELECT * FROM leave_requests WHERE trainee_id = ? ORDER BY date DESC LIMIT 10').bind(t.id).all<{ id: number; date: string; kind: string; reason: string | null; status: string }>()
+      : Promise.resolve({ results: [] as { id: number; date: string; kind: string; reason: string | null; status: string }[] }),
+    mod(c, 'notices')
+      ? db
+          .prepare('SELECT * FROM notices WHERE tenant_id = ? AND (course_id IS NULL OR course_id = ?) ORDER BY pinned DESC, created_at DESC LIMIT 10')
+          .bind(c.get('tenant').id, course.id)
+          .all<{ id: number; title: string; body: string; pinned: number; created_at: string }>()
+      : Promise.resolve({ results: [] as { id: number; title: string; body: string; pinned: number; created_at: string }[] }),
   ]);
   const rec = new Map(rows.map((x) => [x.date, x]));
   const st = statusMap(rec);
@@ -248,58 +245,11 @@ r.get('/', async (c) => {
   );
 });
 
-r.post('/checkin', async (c) => {
-  if (!mod(c, 'selfCheckin')) return go(c, '/me', 'e:perm');
-  if (!ipAllowed(c)) return go(c, '/me', 'e:ip');
-  const t = await me(c);
-  if (!t || t.status !== '수강중') return go(c, '/me', 'e:perm');
-  const course = (await getCourse(c, t.course_id))!;
-  const d = todayKST();
-  if (!c.get('demo') && !(await scheduleOf(c, course)).includes(d)) return go(c, '/me', 'e:noday');
-  const now = timeKST();
-  const st = judgeTimes(now, null, course.start_time, course.end_time, c.get('tenant').policy);
-  await c.env.DB.prepare(
-    `INSERT INTO attendance (course_id, trainee_id, date, status, check_in, source) VALUES (?, ?, ?, ?, ?, 'self')
-     ON CONFLICT(trainee_id, date) DO NOTHING`,
-  )
-    .bind(course.id, t.id, d, st, now)
-    .run();
-  await audit(c, 'attendance.checkin', t.name, now);
-  return go(c, '/me', 'checkin');
+export default defineModule({
+  key: 'portal',
+  label: '훈련생 포털',
+  desc: '오늘 출결, 출석률, 예상 장려금, 공지',
+  core: true,
+  requires: ['attendance'],
+  portal,
 });
-
-r.post('/checkout', async (c) => {
-  if (!mod(c, 'selfCheckin')) return go(c, '/me', 'e:perm');
-  if (!ipAllowed(c)) return go(c, '/me', 'e:ip');
-  const t = await me(c);
-  if (!t) return go(c, '/me', 'e:perm');
-  const course = (await getCourse(c, t.course_id))!;
-  const d = todayKST();
-  const row = await c.env.DB.prepare('SELECT * FROM attendance WHERE trainee_id = ? AND date = ?').bind(t.id, d).first<AttRow>();
-  if (!row?.check_in || row.check_out) return go(c, '/me', 'e:invalid');
-  const now = timeKST();
-  const st = judgeTimes(row.check_in, now, course.start_time, course.end_time, c.get('tenant').policy);
-  await c.env.DB.prepare("UPDATE attendance SET check_out = ?, status = ?, updated_at = datetime('now') WHERE trainee_id = ? AND date = ?").bind(now, st, t.id, d).run();
-  await audit(c, 'attendance.checkout', t.name, now);
-  return go(c, '/me', 'checkout');
-});
-
-r.post('/leave', async (c) => {
-  if (!mod(c, 'leaves')) return go(c, '/me', 'e:perm');
-  const t = await me(c);
-  if (!t) return go(c, '/me', 'e:perm');
-  const f = await c.req.parseBody();
-  const date = str(f.date, 10);
-  const kind = LEAVE_KINDS.includes(str(f.kind, 20)) ? str(f.kind, 20) : '기타';
-  const reason = str(f.reason, 200);
-  if (!isDate(date) || !reason) return go(c, '/me', 'e:invalid');
-  const dup = await c.env.DB.prepare("SELECT id FROM leave_requests WHERE trainee_id = ? AND date = ? AND status != '반려'").bind(t.id, date).first();
-  if (dup) return go(c, '/me', 'e:dup');
-  await c.env.DB.prepare('INSERT INTO leave_requests (tenant_id, course_id, trainee_id, date, kind, reason) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(c.get('tenant').id, t.course_id, t.id, date, kind, reason)
-    .run();
-  await audit(c, 'leave.request', t.name, `${date} ${kind}`);
-  return go(c, '/me', 'created');
-});
-
-export default r;

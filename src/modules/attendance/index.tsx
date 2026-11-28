@@ -1,14 +1,16 @@
-/** Daily attendance, monthly sheet, import, leave requests, allowances */
+/** Attendance: daily entry, monthly sheet, manual entry ledger, HRD-Net CSV import */
 import { Hono } from 'hono';
-import { ATT_STATUS, WEEKDAY_LABEL } from '../config';
-import { audit, attendanceOf, daysFor, getCourse, go, need, resolveCourse, scheduleOf, statusMap, terms, tid, today, traineesOf } from '../lib/ctx';
-import { addDays, allowance, judgeTimes, summarize, unitPeriods, weekday, type AttStatus } from '../lib/rules';
-import { dateLabel, findCol, isDate, isTime, normDate, normTime, parseCsv, pct, str, toCsv, won } from '../lib/util';
-import type { AppEnv, Course, Ctx, Trainee } from '../types';
-import { Badge, Card, CourseSelect, Empty, Field, Meter, Select, Shell, Stat } from '../views/ui';
-import { csvResponse, readUpload } from './people';
+import { ATT_STATUS, WEEKDAY_LABEL } from '../../config';
+import { audit, attendanceOf, daysFor, getCourse, go, need, resolveCourse, scheduleOf, statusMap, terms, tid, today, traineesOf } from '../../lib/ctx';
+import { addDays, allowance, judgeTimes, summarize, unitPeriods, weekday, type AttStatus } from '../../lib/rules';
+import { dateLabel, findCol, isDate, isTime, normDate, normTime, parseCsv, pct, str, toCsv, won } from '../../lib/util';
+import type { AppEnv, Course, Ctx, Trainee } from '../../types';
+import { Badge, Card, CourseSelect, Empty, Field, Meter, Select, Shell, Stat } from '../../views/ui';
+import { defineModule } from '../types';
+import { courseOptions, csvResponse, readUpload, safeBack } from '../../lib/http';
+import { ipAllowed, me } from '../../lib/portal';
 
-const r = new Hono<AppEnv>();
+const admin = new Hono<AppEnv>();
 
 const NO_COURSE = (c: Ctx, title: string) =>
   c.html(
@@ -22,9 +24,10 @@ function enrolledOn(list: Trainee[], d: string) {
   return list.filter((t) => (!t.dropped_at || t.dropped_at >= d) && (!t.enrolled_at || t.enrolled_at <= d || true));
 }
 
+
 /* ---------- Daily attendance ---------- */
 
-r.get('/attendance', need('attendance.write'), async (c) => {
+admin.get('/attendance', need('attendance.write'), async (c) => {
   const { courses, course } = await resolveCourse(c);
   if (!course) return NO_COURSE(c, '일일 출결');
   const days = await scheduleOf(c, course);
@@ -150,7 +153,7 @@ r.get('/attendance', need('attendance.write'), async (c) => {
   );
 });
 
-r.post('/attendance', need('attendance.write'), async (c) => {
+admin.post('/attendance', need('attendance.write'), async (c) => {
   const f = await c.req.parseBody({ all: true });
   const course = await getCourse(c, String(f.course));
   const date = String(f.date ?? '');
@@ -211,7 +214,7 @@ function monthsOf(course: Course): string[] {
   return out;
 }
 
-r.get('/attendance/monthly', need('attendance.write'), async (c) => {
+admin.get('/attendance/monthly', need('attendance.write'), async (c) => {
   const { courses, course } = await resolveCourse(c);
   if (!course) return NO_COURSE(c, '월별 출석부');
   const months = monthsOf(course);
@@ -316,7 +319,7 @@ r.get('/attendance/monthly', need('attendance.write'), async (c) => {
   );
 });
 
-r.get('/attendance/monthly.csv', need('attendance.write'), async (c) => {
+admin.get('/attendance/monthly.csv', need('attendance.write'), async (c) => {
   const course = await getCourse(c, c.req.query('course'));
   const month = c.req.query('month') ?? '';
   if (!course || !/^\d{4}-\d{2}$/.test(month)) return c.notFound();
@@ -333,7 +336,7 @@ r.get('/attendance/monthly.csv', need('attendance.write'), async (c) => {
 
 /* ---------- Manual entry ledger ---------- */
 
-r.get('/attendance/requests', need('attendance.write'), async (c) => {
+admin.get('/attendance/requests', need('attendance.write'), async (c) => {
   const course = await getCourse(c, c.req.query('course'));
   const month = c.req.query('month') ?? today().slice(0, 7);
   if (!course || !/^\d{4}-\d{2}$/.test(month)) return c.notFound();
@@ -409,7 +412,7 @@ r.get('/attendance/requests', need('attendance.write'), async (c) => {
 
 /* ---------- Attendance import ---------- */
 
-r.get('/attendance/import', need('attendance.write'), async (c) => {
+admin.get('/attendance/import', need('attendance.write'), async (c) => {
   const { courses, course } = await resolveCourse(c);
   if (!course) return NO_COURSE(c, '출결 자료 업로드');
   return c.html(
@@ -442,7 +445,7 @@ r.get('/attendance/import', need('attendance.write'), async (c) => {
   );
 });
 
-r.post('/attendance/import', need('attendance.write'), async (c) => {
+admin.post('/attendance/import', need('attendance.write'), async (c) => {
   const f = await c.req.parseBody();
   const course = await getCourse(c, str(f.course_id, 10));
   if (!course) return go(c, '/admin/attendance/import', 'e:invalid');
@@ -498,253 +501,34 @@ r.post('/attendance/import', need('attendance.write'), async (c) => {
   return go(c, back, 'imported', { n: stmts.length, skip });
 });
 
-/* ---------- Leave requests ---------- */
-
-r.get('/leaves', need('attendance.write', 'leaves'), async (c) => {
-  const status = c.req.query('status') ?? '신청';
-  const { results } = await c.env.DB.prepare(
-    `SELECT l.*, t.name, c.name AS course_name, c.cohort FROM leave_requests l
-       JOIN trainees t ON t.id = l.trainee_id JOIN courses c ON c.id = l.course_id
-      WHERE l.tenant_id = ? AND (? = '' OR l.status = ?) ORDER BY l.date DESC LIMIT 300`,
-  )
-    .bind(tid(c), status === '전체' ? '' : status, status)
-    .all<{ id: number; trainee_id: number; name: string; course_name: string; cohort: string; date: string; kind: string; reason: string | null; status: string; created_at: string }>();
-  return c.html(
-    <Shell c={c} title="공가 신청" sub="승인 시 해당 일자 출결이 공가(출석 인정)로 반영됨">
-      <div class="tabs">
-        {['신청', '승인', '반려', '전체'].map((s) => (
-          <a href={`/admin/leaves?status=${encodeURIComponent(s)}`} class={s === status ? 'on' : ''}>
-            {s}
-          </a>
-        ))}
-      </div>
-      <Card>
-        {results.length === 0 ? (
-          <Empty />
-        ) : (
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>대상일</th>
-                  <th>성명</th>
-                  <th>과정</th>
-                  <th>사유</th>
-                  <th>내용</th>
-                  <th>신청일</th>
-                  <th>상태</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {results.map((l) => (
-                  <tr>
-                    <td class="nowrap">{dateLabel(l.date)}</td>
-                    <td class="nowrap">
-                      <a href={`/admin/trainees/${l.trainee_id}`}>{l.name}</a>
-                    </td>
-                    <td class="small">
-                      {l.course_name} {l.cohort}
-                    </td>
-                    <td>{l.kind}</td>
-                    <td class="small">{l.reason ?? ''}</td>
-                    <td class="nowrap small">{dateLabel(l.created_at)}</td>
-                    <td>
-                      <Badge s={l.status} />
-                    </td>
-                    <td class="nowrap">
-                      {l.status === '신청' ? (
-                        <>
-                          <form method="post" action={`/admin/leaves/${l.id}/approve`} class="inline">
-                            <button class="btn sm">승인</button>
-                          </form>
-                          <form method="post" action={`/admin/leaves/${l.id}/reject`} class="inline">
-                            <button class="btn ghost sm">반려</button>
-                          </form>
-                        </>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <p class="hint">공가 인정 사유와 증빙 기준은 사업별 지침 확인 필요. 증빙 원본은 기관 내부 규정에 따라 별도 보관.</p>
-      </Card>
-    </Shell>,
-  );
+export default defineModule({
+  key: 'attendance',
+  label: '출결',
+  desc: '일일 출결, 월별 출석부, 출석입력요청대장, 출결 자료 업로드',
+  core: true,
+  requires: ['trainees'],
+  tableNames: ['attendance'],
+  tables: [
+    `CREATE TABLE IF NOT EXISTS attendance (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    course_id INTEGER NOT NULL,
+    trainee_id INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    status TEXT NOT NULL,
+    check_in TEXT,
+    check_out TEXT,
+    note TEXT,
+    source TEXT NOT NULL DEFAULT 'manual',
+    updated_by INTEGER,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (trainee_id, date)
+  )`,
+    `CREATE INDEX IF NOT EXISTS idx_att_course_date ON attendance (course_id, date)`,
+  ],
+  menu: [
+    { section: '출결 및 수당', href: '/admin/attendance', label: '일일 출결', perm: 'attendance.write', exact: true, order: 0 },
+    { section: '출결 및 수당', href: '/admin/attendance/monthly', label: '월별 출석부', perm: 'attendance.write', order: 10 },
+    { section: '출결 및 수당', href: '/admin/attendance/import', label: '출결 자료 업로드', perm: 'attendance.write', order: 20 },
+  ],
+  admin,
 });
-
-r.post('/leaves/:id/:act{approve|reject}', need('attendance.write', 'leaves'), async (c) => {
-  const id = Number(c.req.param('id'));
-  const act = c.req.param('act');
-  const l = await c.env.DB.prepare("SELECT * FROM leave_requests WHERE id = ? AND tenant_id = ? AND status = '신청'")
-    .bind(id, tid(c))
-    .first<{ id: number; course_id: number; trainee_id: number; date: string; kind: string }>();
-  if (!l) return go(c, '/admin/leaves', 'e:notfound');
-  const uid = c.get('user')!.id;
-  const stmts = [c.env.DB.prepare("UPDATE leave_requests SET status = ?, reviewed_by = ?, reviewed_at = datetime('now') WHERE id = ?").bind(act === 'approve' ? '승인' : '반려', uid, id)];
-  if (act === 'approve')
-    stmts.push(
-      c.env.DB.prepare(
-        `INSERT INTO attendance (course_id, trainee_id, date, status, note, source, updated_by) VALUES (?, ?, ?, '공가', ?, 'manual', ?)
-         ON CONFLICT(trainee_id, date) DO UPDATE SET status = '공가', note = excluded.note, updated_by = excluded.updated_by, updated_at = datetime('now')`,
-      ).bind(l.course_id, l.trainee_id, l.date, `${l.kind} 승인`, uid),
-    );
-  await c.env.DB.batch(stmts);
-  await audit(c, `leave.${act}`, `id:${id}`, `${l.date} ${l.kind}`);
-  return go(c, '/admin/leaves', act === 'approve' ? 'approved' : 'rejected');
-});
-
-/* ---------- Training allowance ---------- */
-
-async function allowanceRows(c: Ctx, course: Course, periodNo: number) {
-  const policy = c.get('tenant').policy;
-  const periods = unitPeriods(course.start_date, course.end_date);
-  const p = periods.find((x) => x.no === periodNo) ?? periods[0];
-  const days = await scheduleOf(c, course);
-  const trainees = await traineesOf(c, course.id);
-  const att = await attendanceOf(c, course.id, p.from, p.to);
-  const t0 = today();
-  const pd = days.filter((d) => d >= p.from && d <= p.to);
-  const hours = { dailyHours: course.daily_hours, totalHours: days.length * course.daily_hours };
-  const rows = trainees
-    .filter((t) => !t.dropped_at || t.dropped_at >= p.from)
-    .map((t) => {
-      const s = summarize(daysFor(pd, t), statusMap(att.get(t.id)), t0 < p.to ? addDays(t0, -1) : p.to, policy.lateToAbsent);
-      const a = allowance(s, policy, hours, !!t.allowance_excluded);
-      return { t, s, a };
-    });
-  return { periods, p, rows, ongoing: t0 <= p.to, pd, hours };
-}
-
-r.get('/allowance', need('allowance.read', 'allowance'), async (c) => {
-  const { courses, course } = await resolveCourse(c);
-  if (!course) return NO_COURSE(c, '훈련장려금');
-  const policy = c.get('tenant').policy;
-  const t0 = today();
-  const all = unitPeriods(course.start_date, course.end_date);
-  const current = all.find((x) => x.from <= t0 && t0 <= x.to)?.no ?? all.filter((x) => x.to < t0).pop()?.no ?? 1;
-  const periodNo = Number(c.req.query('period')) || current;
-  const { periods, p, rows, ongoing, pd, hours } = await allowanceRows(c, course, periodNo);
-  const eligible = rows.filter((x) => x.a.eligible);
-  const totalBase = eligible.reduce((a, x) => a + x.a.base, 0);
-  const totalExtra = eligible.reduce((a, x) => a + x.a.extra, 0);
-  const short = hours.dailyHours < policy.shortDayHours;
-  const showExtra = policy.extraDaily > 0;
-  return c.html(
-    <Shell
-      c={c}
-      title="훈련장려금 산정"
-      sub={`${course.name} ${course.cohort}`}
-      actions={
-        <a class="btn ghost" href={`/admin/allowance.csv?course=${course.id}&period=${p.no}`}>
-          지급 명단 내려받기
-        </a>
-      }
-    >
-      <CourseSelect courses={courses} course={course} action="/admin/allowance" />
-      <div class="tabs">
-        {periods.map((x) => (
-          <a href={`/admin/allowance?course=${course.id}&period=${x.no}`} class={x.no === p.no ? 'on' : ''}>
-            {x.no}차 {x.from <= t0 && t0 <= x.to ? '(진행)' : x.from > t0 ? '(예정)' : ''}
-          </a>
-        ))}
-      </div>
-      {ongoing ? <div class="flash warn">진행 중인 단위기간임. 전일까지 기록 기준 잠정 산정 결과임.</div> : null}
-      <div class="stats">
-        <Stat label="단위기간" value={`${p.no}차`} note={`${dateLabel(p.from)} ~ ${dateLabel(p.to)}`} />
-        <Stat label="소정훈련일수" value={`${pd.length}일`} />
-        <Stat label="지급 대상" value={`${eligible.length}명`} note={`산정 대상 ${rows.length}명`} />
-        <Stat label="훈련장려금 합계" value={won(totalBase)} note={`1일 ${won(short ? policy.dailyAllowanceShort : policy.dailyAllowance)}, 상한 ${won(short ? policy.monthlyCapShort : policy.monthlyCap)}`} />
-        {showExtra ? <Stat label={`${policy.extraLabel} 합계`} value={won(totalExtra)} note={`1일 ${won(policy.extraDaily)}, 상한 ${won(policy.extraCap)}`} /> : null}
-        <Stat label="총 지급 예정액" value={won(totalBase + totalExtra)} note={`과정 총 ${Math.round(hours.totalHours)}시간`} />
-      </div>
-      <Card>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>성명</th>
-                <th>상태</th>
-                <th class="r">소정</th>
-                <th class="r">출석</th>
-                <th class="r">지각/조퇴/외출</th>
-                <th class="r">결석</th>
-                <th class="r">공가</th>
-                <th class="r">환산결석</th>
-                <th>출석률</th>
-                <th>지급</th>
-                <th class="r">장려금</th>
-                {showExtra ? <th class="r">{policy.extraLabel}</th> : null}
-                <th class="r">합계</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ t, s, a }) => (
-                <tr class={a.eligible ? '' : 'muted-row'}>
-                  <td class="nowrap">
-                    <a href={`/admin/trainees/${t.id}`}>{t.name}</a>
-                  </td>
-                  <td>
-                    <Badge s={t.status} />
-                  </td>
-                  <td class="r">{s.scheduled}</td>
-                  <td class="r">{s.present}</td>
-                  <td class="r">
-                    {s.late}/{s.early}/{s.out}
-                  </td>
-                  <td class="r">{s.absent + s.missing}</td>
-                  <td class="r">{s.leave}</td>
-                  <td class="r">{s.converted}</td>
-                  <td>
-                    <Meter value={s.rate} warn={policy.minRate} />
-                  </td>
-                  <td>{a.eligible ? <span class="tag g">대상</span> : <span class="tag r">{a.reason}</span>}</td>
-                  <td class="r">{won(a.base)}</td>
-                  {showExtra ? <td class="r">{won(a.extra)}</td> : null}
-                  <td class="r strong">{won(a.total)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <ul class="dash hint">
-          <li>
-            지급 기준: 총 {policy.allowanceMinHours}시간 이상 과정, 단위기간 출석률 {policy.minRate}% 이상, 출석 인정 일수 x 1일 단가 (1일 {policy.shortDayHours}시간 미만 과정은 단시간 단가), 10원 미만 버림
-          </li>
-          {showExtra ? (
-            <li>
-              {policy.extraLabel}: 총 {policy.extraMinHours}시간 이상이고 1일 {policy.shortDayHours}시간 이상인 과정, 출석 인정 일수 x {won(policy.extraDaily)}, 상한 {won(policy.extraCap)}
-            </li>
-          ) : null}
-          <li>출석률 = (출석 + 지각 + 조퇴 + 외출 + 공가 - 환산결석) / 소정훈련일수, 소수점 둘째 자리에서 반올림</li>
-          <li>구직급여 수급, 기숙사 이용, 만족도 조사 미입력(마지막 단위기간) 등 미지급 사유는 훈련생별 지급 제외 설정으로 반영</li>
-          <li>장려금과 수당은 고용노동부가 훈련생에게 직접 지급함. 이 화면은 HRD-Net(고용24) 산정 결과와 대조하기 위한 자료임</li>
-        </ul>
-      </Card>
-    </Shell>,
-  );
-});
-
-r.get('/allowance.csv', need('allowance.read', 'allowance'), async (c) => {
-  const course = await getCourse(c, c.req.query('course'));
-  if (!course) return c.notFound();
-  const policy = c.get('tenant').policy;
-  const { p, rows } = await allowanceRows(c, course, Number(c.req.query('period')) || 1);
-  await audit(c, 'export.allowance', `${course.name} ${course.cohort}`, `${p.no}차`);
-  return csvResponse(
-    c,
-    `훈련장려금_${course.name}_${course.cohort}_${p.no}차.csv`,
-    toCsv(
-      ['과정명', '기수', '단위기간', '시작일', '종료일', '성명', '생년월일', '상태', '소정훈련일수', '출석', '지각', '조퇴', '외출', '결석', '공가', '환산결석', '출석인정일수', '출석률', '지급여부', '사유', '훈련장려금', policy.extraLabel, '합계'],
-      rows.map(({ t, s, a }) => [
-        course.name, course.cohort, `${p.no}차`, p.from, p.to, t.name, t.birth, t.status, s.scheduled, s.present, s.late, s.early, s.out, s.absent + s.missing, s.leave, s.converted, s.attended, s.rate,
-        a.eligible ? 'Y' : 'N', a.reason, a.base, a.extra, a.total,
-      ]),
-    ),
-  );
-});
-
-export default r;

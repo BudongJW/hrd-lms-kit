@@ -1,15 +1,18 @@
-/** Public pages: landing, login, setup, recruitment, account */
+/** Public site: landing page, guided tours, login, first-run setup, account */
 import { Hono } from 'hono';
-import { DEFAULT_BRAND, DEFAULT_MODULES, DEFAULT_POLICY, ROLE_LABEL } from '../config';
-import { DEMO_ACCOUNTS } from '../db/seed';
-import { clientIp, createSession, destroySession, hashPassword, iterations, passwordProblem, verifyPassword } from '../lib/auth';
-import { audit, go, mod } from '../lib/ctx';
-import { periodLabel, str, todayKST } from '../lib/util';
-import type { AppEnv, Course, Ctx } from '../types';
-import { Field, Public } from '../views/ui';
-import { Landing } from '../views/landing';
+import { DEFAULT_BRAND, DEFAULT_MODULES, DEFAULT_POLICY, ROLE_LABEL } from '../../config';
+import { DEMO_ACCOUNTS } from '../../db/seed';
+import { clientIp, createSession, destroySession, hashPassword, iterations, passwordProblem, verifyPassword } from '../../lib/auth';
+import { audit, go, mod } from '../../lib/ctx';
+import { periodLabel, str, todayKST } from '../../lib/util';
+import type { AppEnv, Course, Ctx } from '../../types';
+import { Field, Public } from '../../views/ui';
+import { Landing } from '../../views/landing';
+import { defineModule } from '../types';
+import { courseOptions, csvResponse, readUpload, safeBack } from '../../lib/http';
+import { ipAllowed, me } from '../../lib/portal';
 
-const r = new Hono<AppEnv>();
+const web = new Hono<AppEnv>();
 
 function home(c: Ctx) {
   const u = c.get('user');
@@ -18,7 +21,7 @@ function home(c: Ctx) {
 
 /* ---------- Landing ---------- */
 
-r.get('/', async (c) => {
+web.get('/', async (c) => {
   if (c.get('user')) return c.redirect(home(c));
   if (!c.get('demo')) return c.redirect('/login');
   return c.html(<Landing demo={c.get('demo')} />);
@@ -42,16 +45,16 @@ async function startTour(c: Ctx, role: string) {
   return c.redirect(t.start + '?tour=' + role, 303);
 }
 
-r.post('/tour/start', async (c) => {
+web.post('/tour/start', async (c) => {
   const f = await c.req.parseBody();
   return startTour(c, str(f.role, 20));
 });
 
-r.get('/tour/:role{admin|instructor|trainee}', (c) => startTour(c, c.req.param('role')));
+web.get('/tour/:role{admin|instructor|trainee}', (c) => startTour(c, c.req.param('role')));
 
 /* ---------- Login ---------- */
 
-r.get('/login', (c) => {
+web.get('/login', (c) => {
   if (c.get('user')) return c.redirect(home(c));
   const b = c.get('tenant').brand;
   return c.html(
@@ -83,7 +86,7 @@ r.get('/login', (c) => {
   );
 });
 
-r.post('/login', async (c) => {
+web.post('/login', async (c) => {
   const f = await c.req.parseBody();
   const loginId = str(f.login_id, 60);
   const pw = typeof f.password === 'string' ? f.password : '';
@@ -106,7 +109,7 @@ r.post('/login', async (c) => {
   return c.redirect(u.role === 'trainee' ? '/me' : '/admin', 303);
 });
 
-r.post('/login/demo', async (c) => {
+web.post('/login/demo', async (c) => {
   if (!c.get('demo')) return c.redirect('/login');
   const f = await c.req.parseBody();
   const loginId = str(f.login_id, 60);
@@ -118,14 +121,14 @@ r.post('/login/demo', async (c) => {
   return c.redirect(u.role === 'trainee' ? '/me' : '/admin', 303);
 });
 
-r.post('/logout', async (c) => {
+web.post('/logout', async (c) => {
   await destroySession(c);
   return c.redirect('/', 303);
 });
 
 /* ---------- First-run setup ---------- */
 
-r.get('/setup', async (c) => {
+web.get('/setup', async (c) => {
   const n = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM users').first<{ n: number }>();
   if (n?.n || c.get('demo')) return c.redirect('/login');
   const hasToken = !!c.env.SETUP_TOKEN;
@@ -167,7 +170,7 @@ r.get('/setup', async (c) => {
   );
 });
 
-r.post('/setup', async (c) => {
+web.post('/setup', async (c) => {
   const db = c.env.DB;
   const n = await db.prepare('SELECT COUNT(*) AS n FROM users').first<{ n: number }>();
   if (n?.n || c.get('demo')) return c.redirect('/login');
@@ -195,154 +198,10 @@ r.post('/setup', async (c) => {
   return c.redirect('/admin/settings/brand?ok=created', 303);
 });
 
-/* ---------- Recruitment and online application ---------- */
-
-async function openCourses(c: Ctx): Promise<Course[]> {
-  const { results } = await c.env.DB.prepare("SELECT * FROM courses WHERE tenant_id = ? AND status = '모집' ORDER BY start_date")
-    .bind(c.get('tenant').id)
-    .all<Course>();
-  return results;
-}
-
-function recruiting(x: Course, today: string) {
-  return (!x.recruit_start || x.recruit_start <= today) && (!x.recruit_end || x.recruit_end >= today);
-}
-
-r.get('/apply', async (c) => {
-  if (!mod(c, 'applicants')) return c.notFound();
-  const list = await openCourses(c);
-  const today = todayKST();
-  const T = c.get('tenant').brand;
-  return c.html(
-    <Public c={c} title="모집 과정">
-      <h2 class="page-title">모집 중인 {T.termCourse}</h2>
-      {list.length === 0 ? <div class="card">현재 모집 중인 과정 없음</div> : null}
-      {list.map((x) => (
-        <div class="card">
-          <div class="card-head">
-            <h2>
-              {x.name} {x.cohort}
-            </h2>
-            <span class="tag b">{x.program}</span>
-          </div>
-          <ul class="dash">
-            <li>모집 기간: {x.recruit_start ? periodLabel(x.recruit_start, x.recruit_end ?? x.start_date) : '상시'}</li>
-            <li>훈련 기간: {periodLabel(x.start_date, x.end_date)}</li>
-            <li>
-              훈련 시간: {x.start_time}~{x.end_time} (1일 {x.daily_hours}시간)
-            </li>
-            <li>모집 정원: {x.capacity}명</li>
-            {x.location ? <li>훈련 장소: {x.location}</li> : null}
-          </ul>
-          {x.description ? <p>{x.description}</p> : null}
-          {recruiting(x, today) ? (
-            <a class="btn" href={`/apply/${x.id}`}>
-              지원서 작성
-            </a>
-          ) : (
-            <span class="muted">접수 기간이 아님</span>
-          )}
-        </div>
-      ))}
-    </Public>,
-  );
-});
-
-r.get('/apply/:id', async (c) => {
-  if (!mod(c, 'applicants')) return c.notFound();
-  const x = (await openCourses(c)).find((v) => v.id === Number(c.req.param('id')));
-  if (!x) return c.notFound();
-  if (c.req.query('ok') === 'applied_form')
-    return c.html(
-      <Public c={c} title="지원 완료">
-        <div class="card narrow">
-          <h2>지원서 접수 완료</h2>
-          <ul class="dash">
-            <li>
-              지원 과정: {x.name} {x.cohort}
-            </li>
-            <li>서류 검토 결과는 입력한 연락처로 안내 예정</li>
-            <li>국민내일배움카드 미발급자는 개강 전 발급 필요</li>
-          </ul>
-          <a href="/apply">모집 과정 목록</a>
-        </div>
-      </Public>,
-    );
-  return c.html(
-    <Public c={c} title="지원서 작성">
-      <div class="card narrow">
-        <h2>
-          {x.name} {x.cohort} 지원서
-        </h2>
-        <form method="post" action={`/apply/${x.id}`} class="stack">
-          <input type="text" name="website" class="hp" tabindex={-1} autocomplete="off" aria-hidden="true" />
-          <Field label="성명">
-            <input name="name" required maxlength={30} />
-          </Field>
-          <Field label="생년월일">
-            <input name="birth" type="date" required />
-          </Field>
-          <Field label="연락처">
-            <input name="phone" required maxlength={20} placeholder="010-0000-0000" />
-          </Field>
-          <Field label="이메일">
-            <input name="email" type="email" maxlength={80} />
-          </Field>
-          <Field label="지원 동기" hint="500자 이내">
-            <textarea name="motivation" rows={4} maxlength={500}></textarea>
-          </Field>
-          <label class="check">
-            <input type="checkbox" name="card" value="1" /> 국민내일배움카드 발급 완료
-          </label>
-          <div class="consent">
-            <strong>개인정보 수집 및 이용 동의</strong>
-            <ul class="dash">
-              <li>수집 항목: 성명, 생년월일, 연락처, 이메일, 지원 동기</li>
-              <li>이용 목적: 훈련생 선발 및 선발 결과 안내</li>
-              <li>보유 기간: 선발 종료 후 1년 (선발 시 훈련 관련 법령에 따른 기간)</li>
-              <li>동의를 거부할 수 있으나 거부 시 지원 불가</li>
-            </ul>
-            <label class="check">
-              <input type="checkbox" name="consent" value="1" required /> 위 내용에 동의함
-            </label>
-          </div>
-          <button class="btn block">제출</button>
-        </form>
-      </div>
-    </Public>,
-  );
-});
-
-r.post('/apply/:id', async (c) => {
-  if (!mod(c, 'applicants')) return c.notFound();
-  const x = (await openCourses(c)).find((v) => v.id === Number(c.req.param('id')));
-  if (!x) return c.notFound();
-  if (!recruiting(x, todayKST())) return go(c, '/apply', 'e:closed');
-  const f = await c.req.parseBody();
-  const back = `/apply/${x.id}`;
-  if (str(f.website)) return go(c, back, 'applied_form'); // honeypot field against bots
-  const db = c.env.DB;
-  const ip = clientIp(c);
-  const recent = await db
-    .prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE action = 'apply' AND ip = ? AND created_at > datetime('now', '-1 hour')")
-    .bind(ip)
-    .first<{ n: number }>();
-  if ((recent?.n ?? 0) >= 5) return go(c, back, 'e:locked');
-  const name = str(f.name, 30);
-  const birth = str(f.birth, 10);
-  const phone = str(f.phone, 20);
-  if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(birth) || !/^[0-9\-\s]{9,20}$/.test(phone) || f.consent !== '1') return go(c, back, 'e:invalid');
-  await db
-    .prepare('INSERT INTO applicants (tenant_id, course_id, name, birth, phone, email, motivation, card_checked) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(c.get('tenant').id, x.id, name, birth, phone, str(f.email, 80) || null, str(f.motivation, 500) || null, f.card === '1' ? 1 : 0)
-    .run();
-  await audit(c, 'apply', `${x.name} ${x.cohort}`, name.slice(0, 1) + '**');
-  return go(c, back, 'applied_form');
-});
 
 /* ---------- Account (password change) ---------- */
 
-r.get('/account', async (c) => {
+web.get('/account', async (c) => {
   const u = c.get('user');
   if (!u) return c.redirect('/login');
   return c.html(
@@ -377,7 +236,7 @@ r.get('/account', async (c) => {
   );
 });
 
-r.post('/account/password', async (c) => {
+web.post('/account/password', async (c) => {
   const u = c.get('user');
   if (!u) return c.redirect('/login');
   if (c.get('demo')) return go(c, '/account', 'e:demo');
@@ -395,7 +254,7 @@ r.post('/account/password', async (c) => {
 
 /* ---------- Static assets ---------- */
 
-r.get('/favicon.svg', (c) => {
+web.get('/favicon.svg', (c) => {
   const p = c.get('tenant').brand.primary;
   const color = /^#[0-9a-fA-F]{6}$/.test(p) ? p : '#1f4fbf';
   c.header('Content-Type', 'image/svg+xml');
@@ -403,4 +262,10 @@ r.get('/favicon.svg', (c) => {
   return c.body(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="${color}"/><path d="M9 9h4v14H9zM19 9h4v14h-4zM13 14h6v4h-6z" fill="#fff"/></svg>`);
 });
 
-export default r;
+export default defineModule({
+  key: 'site',
+  label: '공개 화면',
+  desc: '첫 화면, 체험 안내, 로그인, 최초 설치, 내 정보',
+  core: true,
+  web,
+});

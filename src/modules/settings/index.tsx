@@ -1,15 +1,19 @@
-/** Users, white-label, policy, features, tenants, audit log */
+/** Administration: users, white-label, policy, feature toggles, tenants, audit log */
 import { Hono } from 'hono';
 import { deleteCookie, setCookie } from 'hono/cookie';
-import { DEFAULT_BRAND, DEFAULT_MODULES, DEFAULT_POLICY, MODULES, PERMS, POLICY_PRESETS, ROLE_LABEL, type Brand, type Modules, type Policy, type Role } from '../config';
-import { hashPassword, iterations, passwordProblem } from '../lib/auth';
-import { audit, go, need, tid } from '../lib/ctx';
-import { PREVIEW_KEYS, previewCookieName } from '../lib/tenant';
-import { float, int, isDate, isHex, str } from '../lib/util';
-import type { AppEnv, Ctx } from '../types';
-import { Badge, Card, Confirm, Empty, Field, Select, Shell } from '../views/ui';
+import { DEFAULT_BRAND, DEFAULT_MODULES, DEFAULT_POLICY, PERMS, POLICY_PRESETS, ROLE_LABEL, type Brand, type Modules, type Policy, type Role } from '../../config';
+import { hashPassword, iterations, passwordProblem } from '../../lib/auth';
+import { audit, go, need, tid } from '../../lib/ctx';
+import { PREVIEW_KEYS, previewCookieName } from '../../lib/tenant';
+import { float, int, isDate, isHex, str } from '../../lib/util';
+import type { AppEnv, Ctx } from '../../types';
+import { Badge, Card, Confirm, Empty, Field, Select, Shell } from '../../views/ui';
+import { defineModule } from '../types';
+import { optionalModules } from '../index';
+import { courseOptions, csvResponse, readUpload, safeBack } from '../../lib/http';
+import { ipAllowed, me } from '../../lib/portal';
 
-const r = new Hono<AppEnv>();
+const admin = new Hono<AppEnv>();
 
 /* =====================================================================
  * Users and permissions
@@ -36,7 +40,7 @@ const PERM_LABEL: Record<string, string> = {
   'tenant.admin': '기관(테넌트) 관리',
 };
 
-r.get('/users', need('user.admin'), async (c) => {
+admin.get('/users', need('user.admin'), async (c) => {
   const { results } = await c.env.DB.prepare('SELECT id, login_id, name, role, active, last_login_at, created_at FROM users WHERE tenant_id = ? ORDER BY role, name')
     .bind(tid(c))
     .all<{ id: number; login_id: string; name: string; role: Role; active: number; last_login_at: string | null; created_at: string }>();
@@ -134,7 +138,7 @@ r.get('/users', need('user.admin'), async (c) => {
   );
 });
 
-r.post('/users', need('user.admin'), async (c) => {
+admin.post('/users', need('user.admin'), async (c) => {
   if (c.get('demo')) return go(c, '/admin/users', 'e:demo');
   const f = await c.req.parseBody();
   const loginId = str(f.login_id, 40);
@@ -159,7 +163,7 @@ async function targetUser(c: Ctx) {
   return c.env.DB.prepare('SELECT id, login_id, role, active FROM users WHERE id = ? AND tenant_id = ?').bind(id, tid(c)).first<{ id: number; login_id: string; role: Role; active: number }>();
 }
 
-r.post('/users/:id/toggle', need('user.admin'), async (c) => {
+admin.post('/users/:id/toggle', need('user.admin'), async (c) => {
   if (c.get('demo')) return go(c, '/admin/users', 'e:demo');
   const u = await targetUser(c);
   if (!u || (u.role === 'super' && c.get('user')!.role !== 'super')) return go(c, '/admin/users', 'e:perm');
@@ -171,7 +175,7 @@ r.post('/users/:id/toggle', need('user.admin'), async (c) => {
   return go(c, '/admin/users', 'saved');
 });
 
-r.post('/users/:id/password', need('user.admin'), async (c) => {
+admin.post('/users/:id/password', need('user.admin'), async (c) => {
   if (c.get('demo')) return go(c, '/admin/users', 'e:demo');
   const u = await targetUser(c);
   if (!u || (u.role === 'super' && c.get('user')!.role !== 'super')) return go(c, '/admin/users', 'e:perm');
@@ -190,7 +194,7 @@ r.post('/users/:id/password', need('user.admin'), async (c) => {
  * White-label
  * ===================================================================== */
 
-r.get('/settings/brand', need('settings.admin'), (c) => {
+admin.get('/settings/brand', need('settings.admin'), (c) => {
   const b = c.get('tenant').brand;
   const demo = c.get('demo');
   return c.html(
@@ -298,7 +302,7 @@ r.get('/settings/brand', need('settings.admin'), (c) => {
 
 const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp'];
 
-r.post('/settings/brand', need('settings.admin'), async (c) => {
+admin.post('/settings/brand', need('settings.admin'), async (c) => {
   const f = await c.req.parseBody();
   const cur = c.get('tenant').brand;
   const color = (v: unknown, d: string) => (typeof v === 'string' && isHex(v) ? v : d);
@@ -343,7 +347,7 @@ r.post('/settings/brand', need('settings.admin'), async (c) => {
   return go(c, '/admin/settings/brand', 'saved');
 });
 
-r.post('/settings/brand/reset', need('settings.admin'), (c) => {
+admin.post('/settings/brand/reset', need('settings.admin'), (c) => {
   deleteCookie(c, previewCookieName(tid(c)), { path: '/' });
   return go(c, '/admin/settings/brand', 'saved');
 });
@@ -352,7 +356,7 @@ r.post('/settings/brand/reset', need('settings.admin'), (c) => {
  * Policy
  * ===================================================================== */
 
-r.get('/settings/policy', need('settings.admin'), (c) => {
+admin.get('/settings/policy', need('settings.admin'), (c) => {
   const p = c.get('tenant').policy;
   const num = (name: keyof Policy, label: string, hint?: string, step = '1') => (
     <Field label={label} hint={hint}>
@@ -432,7 +436,7 @@ r.get('/settings/policy', need('settings.admin'), (c) => {
   );
 });
 
-r.post('/settings/policy', need('settings.admin'), async (c) => {
+admin.post('/settings/policy', need('settings.admin'), async (c) => {
   const f = await c.req.parseBody();
   const cur = c.get('tenant').policy;
   const n = (k: keyof Policy, max: number) => Math.max(0, Math.min(max, float(f[k], cur[k] as number)));
@@ -473,7 +477,7 @@ r.post('/settings/policy', need('settings.admin'), async (c) => {
   return go(c, '/admin/settings/policy', 'saved');
 });
 
-r.post('/settings/policy/preset', need('settings.admin'), async (c) => {
+admin.post('/settings/policy/preset', need('settings.admin'), async (c) => {
   const f = await c.req.parseBody();
   const preset = POLICY_PRESETS.find((x) => x.key === f.preset);
   if (!preset) return go(c, '/admin/settings/policy', 'e:invalid');
@@ -483,7 +487,7 @@ r.post('/settings/policy/preset', need('settings.admin'), async (c) => {
   return go(c, '/admin/settings/policy', 'applied');
 });
 
-r.post('/settings/policy/reset', need('settings.admin'), async (c) => {
+admin.post('/settings/policy/reset', need('settings.admin'), async (c) => {
   const next: Policy = { ...DEFAULT_POLICY, holidays: c.get('tenant').policy.holidays };
   await c.env.DB.prepare('UPDATE tenants SET policy = ? WHERE id = ?').bind(JSON.stringify(next), tid(c)).run();
   await audit(c, 'settings.policy.reset');
@@ -494,14 +498,14 @@ r.post('/settings/policy/reset', need('settings.admin'), async (c) => {
  * Feature toggles
  * ===================================================================== */
 
-r.get('/settings/modules', need('settings.admin'), (c) => {
+admin.get('/settings/modules', need('settings.admin'), (c) => {
   const m = c.get('tenant').modules;
   return c.html(
     <Shell c={c} title="기능 사용 설정" sub="사업 성격에 맞지 않는 기능은 꺼서 메뉴에서 숨김">
       <form method="post" action="/admin/settings/modules">
         <Card>
           <div class="module-list">
-            {MODULES.map((x) => (
+            {optionalModules().map((x) => (
               <label class="module">
                 <input type="checkbox" name="modules" value={x.key} checked={m[x.key] !== false} />
                 <span>
@@ -521,11 +525,11 @@ r.get('/settings/modules', need('settings.admin'), (c) => {
   );
 });
 
-r.post('/settings/modules', need('settings.admin'), async (c) => {
+admin.post('/settings/modules', need('settings.admin'), async (c) => {
   const f = await c.req.parseBody({ all: true });
   const on = new Set((Array.isArray(f.modules) ? f.modules : f.modules ? [f.modules] : []).map(String));
   const next = { ...DEFAULT_MODULES } as Modules;
-  for (const x of MODULES) next[x.key] = on.has(x.key);
+  for (const x of optionalModules()) next[x.key] = on.has(x.key);
   await c.env.DB.prepare('UPDATE tenants SET modules = ? WHERE id = ?').bind(JSON.stringify(next), tid(c)).run();
   await audit(c, 'settings.modules', '', [...on].join(','));
   return go(c, '/admin/settings/modules', 'saved');
@@ -535,7 +539,7 @@ r.post('/settings/modules', need('settings.admin'), async (c) => {
  * Tenants
  * ===================================================================== */
 
-r.get('/tenants', need('tenant.admin'), async (c) => {
+admin.get('/tenants', need('tenant.admin'), async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT t.id, t.slug, t.name, t.domains, t.active, t.created_at,
        (SELECT COUNT(*) FROM users u WHERE u.tenant_id = t.id) AS users,
@@ -628,7 +632,7 @@ r.get('/tenants', need('tenant.admin'), async (c) => {
   );
 });
 
-r.post('/tenants', need('tenant.admin'), async (c) => {
+admin.post('/tenants', need('tenant.admin'), async (c) => {
   const f = await c.req.parseBody();
   const slug = str(f.slug, 30);
   const name = str(f.name, 60);
@@ -665,7 +669,7 @@ function normDomains(v: unknown): string {
     .join(',');
 }
 
-r.post('/tenants/switch', need('tenant.admin'), async (c) => {
+admin.post('/tenants/switch', need('tenant.admin'), async (c) => {
   const f = await c.req.parseBody();
   const id = int(f.tenant_id);
   const t = await c.env.DB.prepare('SELECT id FROM tenants WHERE id = ? AND active = 1').bind(id).first();
@@ -674,7 +678,7 @@ r.post('/tenants/switch', need('tenant.admin'), async (c) => {
   return go(c, '/admin', 'switched');
 });
 
-r.post('/tenants/:id', need('tenant.admin'), async (c) => {
+admin.post('/tenants/:id', need('tenant.admin'), async (c) => {
   const f = await c.req.parseBody();
   await c.env.DB.prepare('UPDATE tenants SET domains = ? WHERE id = ?').bind(normDomains(f.domains), Number(c.req.param('id'))).run();
   await audit(c, 'tenant.domains', `id:${c.req.param('id')}`, normDomains(f.domains));
@@ -703,7 +707,7 @@ const ACTION_LABEL: Record<string, string> = {
   apply: '온라인 지원',
 };
 
-r.get('/audit', need('audit.read'), async (c) => {
+admin.get('/audit', need('audit.read'), async (c) => {
   const q = str(c.req.query('q') ?? '', 30);
   const { results } = await c.env.DB.prepare(
     "SELECT * FROM audit_logs WHERE tenant_id = ? AND (? = '' OR action LIKE ? OR target LIKE ? OR user_name LIKE ?) ORDER BY id DESC LIMIT 300",
@@ -753,4 +757,18 @@ r.get('/audit', need('audit.read'), async (c) => {
   );
 });
 
-export default r;
+export default defineModule({
+  key: 'settings',
+  label: '설정',
+  desc: '사용자 및 권한, 화이트라벨, 운영 기준, 기능 사용, 기관, 감사 로그',
+  core: true,
+  menu: [
+    { section: '설정', href: '/admin/users', label: '사용자 및 권한', perm: 'user.admin', order: 0 },
+    { section: '설정', href: '/admin/settings/brand', label: '화이트라벨', perm: 'settings.admin', order: 10 },
+    { section: '설정', href: '/admin/settings/policy', label: '운영 기준', perm: 'settings.admin', order: 20 },
+    { section: '설정', href: '/admin/settings/modules', label: '기능 사용 설정', perm: 'settings.admin', order: 30 },
+    { section: '설정', href: '/admin/tenants', label: '기관(테넌트) 관리', perm: 'tenant.admin', order: 40 },
+    { section: '설정', href: '/admin/audit', label: '감사 로그', perm: 'audit.read', order: 50 },
+  ],
+  admin,
+});

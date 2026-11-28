@@ -2,6 +2,7 @@
 import type { Child, FC } from 'hono/jsx';
 import { raw } from 'hono/html';
 import { PRODUCT } from '../config';
+import { Icon } from './icons';
 
 /* ---------- Device mockups ---------- */
 
@@ -127,25 +128,6 @@ const ScreenPortal = () => (
 
 /* ---------- Icons ---------- */
 
-const Icon: FC<{ name: string }> = ({ name }) => {
-  const p: Record<string, string> = {
-    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    coin: '<circle cx="12" cy="12" r="9"/><path d="M9 9.5c0-1 1.3-1.8 3-1.8s3 .8 3 1.8-1.3 1.6-3 2-3 1-3 2 1.3 1.8 3 1.8 3-.8 3-1.8M12 6v12"/>',
-    award: '<circle cx="12" cy="9" r="5"/><path d="M8.5 13.5L7 21l5-2.5 5 2.5-1.5-7.5"/>',
-    palette: '<path d="M12 3a9 9 0 100 18c1 0 1.5-.7 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 2-1.5H17a4 4 0 004-4c0-4.7-4-8.5-9-8.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/>',
-    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
-    pen: '<path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3"/>',
-    door: '<path d="M5 21V4a1 1 0 011-1h9l4 2v16M5 21h14M14 12h.01"/>',
-    note: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>',
-    check: '<path d="M5 12l5 5L20 7"/>',
-    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
-    git: '<path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 00-1.3-3.2 4.2 4.2 0 00-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 00-6 0C6.8 2.8 5.8 3.1 5.8 3.1a4.2 4.2 0 00-.1 3.2A4.6 4.6 0 004.4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>',
-    cloud: '<path d="M7 18h10a4 4 0 000-8 6 6 0 00-11.5 1.5A3.5 3.5 0 007 18z"/>',
-  };
-  // Hono JSX does not accept dangerouslySetInnerHTML on <svg>, so emit the markup directly (static strings only)
-  return raw(`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${p[name] ?? ''}</svg>`);
-};
-
 /* ---------- Page ---------- */
 
 const ROLES = [
@@ -178,6 +160,7 @@ export const Landing: FC<{ demo: boolean }> = ({ demo }) => (
             <a href="#features">기능</a>
             <a href="#tour">체험</a>
             <a href="#brand">화이트라벨</a>
+            <a href="/intro">소개 자료</a>
             <a href={PRODUCT.repo} rel="noopener">
               GitHub
             </a>
@@ -384,6 +367,9 @@ export const Landing: FC<{ demo: boolean }> = ({ demo }) => (
               </a>
               <a href={PRODUCT.repo} class="lp-btn ghost-light" rel="noopener">
                 <Icon name="git" /> GitHub
+              </a>
+              <a href="/assets/download/hrd-lms-kit-intro.pdf" class="lp-btn ghost-light" download>
+                <Icon name="download" /> 소개 자료 PDF
               </a>
             </div>
           </div>

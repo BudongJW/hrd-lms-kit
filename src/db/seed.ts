@@ -8,7 +8,7 @@
 import { DEFAULT_BRAND, DEFAULT_MODULES, DEFAULT_POLICY, type Brand, type Policy, type Modules } from '../config';
 import { addDays, trainingDays, weekday } from '../lib/rules';
 import { todayKST } from '../lib/util';
-import { DATA_TABLES } from './schema';
+import { hasTable, INSTALLED_TABLES } from '../modules';
 
 export const DEMO_ACCOUNTS = [
   { login_id: 'demo-admin', label: '기관 관리자', org: '한빛디지털훈련원', desc: '전체 메뉴, 화이트라벨, 권한 설정' },
@@ -40,6 +40,7 @@ function lit(v: unknown): string {
 
 function inserts(db: D1Database, table: string, cols: string[], rows: unknown[][], size = 200): D1PreparedStatement[] {
   const out: D1PreparedStatement[] = [];
+  if (!hasTable(table)) return out; // module not installed in this build
   for (let i = 0; i < rows.length; i += size) {
     const chunk = rows.slice(i, i + size);
     const values = chunk.map((r) => `(${r.map(lit).join(',')})`).join(',');
@@ -70,7 +71,8 @@ export async function seedDemo(db: D1Database): Promise<void> {
   const R = rng(20261128);
   const pick = <T,>(arr: readonly T[]) => arr[Math.floor(R() * arr.length)];
   const today = todayKST();
-  const stmts: D1PreparedStatement[] = DATA_TABLES.map((t) => db.prepare(`DELETE FROM ${t}`));
+  // Clear every installed table except meta, then insert rows only for installed modules
+  const stmts: D1PreparedStatement[] = [...INSTALLED_TABLES].filter((t) => t !== 'meta').map((t) => db.prepare(`DELETE FROM ${t}`));
 
   /* Tenants */
   const hanbitBrand: Brand = {

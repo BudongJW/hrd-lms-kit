@@ -4,6 +4,7 @@ import type { AttRow, Course, Ctx, Trainee } from '../types';
 import { clientIp } from './auth';
 import { trainingDays, weekday, type DayOverride } from './rules';
 import { todayKST } from './util';
+import { getModule } from '../modules';
 
 export function can(c: Ctx, perm: Perm): boolean {
   const u = c.get('user');
@@ -28,7 +29,19 @@ export async function adminGuard(c: Ctx, next: () => Promise<void>) {
   await next();
 }
 
+/** Trainee portal guard: signed in as a trainee */
+export async function portalGuard(c: Ctx, next: () => Promise<void>) {
+  const u = c.get('user');
+  if (!u) return c.redirect('/login');
+  if (u.role !== 'trainee') return c.redirect('/admin');
+  await next();
+}
+
+/** Module is in this build and not switched off for the tenant (core modules are always on) */
 export function mod(c: Ctx, key: ModuleKey): boolean {
+  const m = getModule(key);
+  if (!m) return false;
+  if (m.core) return true;
   return c.get('tenant').modules[key] !== false;
 }
 

@@ -24,7 +24,7 @@ export function parseTenant(r: TenantRow): Tenant {
     active: r.active,
     brand: { ...DEFAULT_BRAND, ...safeJson<Partial<Brand>>(r.brand, {}) },
     policy: { ...DEFAULT_POLICY, ...safeJson<Partial<Policy>>(r.policy, {}) },
-    modules: { ...DEFAULT_MODULES, ...safeJson<Partial<Modules>>(r.modules, {}) },
+    modules: { ...DEFAULT_MODULES, ...safeJson<Modules>(r.modules, {}) },
   };
 }
 

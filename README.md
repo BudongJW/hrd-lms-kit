@@ -4,7 +4,8 @@ Open-source LMS template for the administrative side of government-funded vocati
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/BudongJW/hrd-lms-kit)
 
-- Live demo: https://hrd-lms-kit.dlawodnjs.workers.dev (synthetic data, reset daily at 04:00 KST, guided tours for each role)
+- Live demo: https://hrd-lms.site (synthetic data, reset daily at 04:00 KST, guided tours for each role)
+- Service intro deck: https://hrd-lms.site/intro ([PDF](public/assets/download/hrd-lms-kit-intro.pdf))
 - License: MIT
 - Rules and rates as of: 2026-11-28
 
@@ -131,11 +132,11 @@ src/
   lib/stats.ts       per-course attendance statistics
   lib/auth.ts        password hashing and sessions
   lib/tenant.ts      tenant lookup and white-label merge
-  db/schema.ts       table definitions (auto-created)
+  db/schema.ts       platform tables, schema sync for module tables
   db/seed.ts         demo data
   views/ui.tsx       layout, navigation, shared UI
   views/landing.tsx  service introduction page
-  routes/            screens by area
+  modules/           one folder per feature (routes, menu, tables) + registry in modules/index.ts
 public/assets/       stylesheet, scripts, guided tour, images
 tools/imagegen/      local image generation script (CPU)
 docs/                research and guides
@@ -144,6 +145,8 @@ test/                unit tests
 
 - Stack: TypeScript, Hono (server-side JSX), Cloudflare D1. No front-end build step
 - Customization guide: [Customization](docs/04-customization.md)
+- Pick features: [Modules](docs/05-modules.md)
+- Public-sector APIs: [Integrations](docs/06-integrations.md)
 
 ## 7. Notes
 
@@ -163,3 +166,13 @@ test/                unit tests
   - Trainee: check-in, attendance rate, expected allowance, leave request (6 steps)
 - Tours highlight the real screens one step at a time and continue across page loads
 - Steps are plain data in `public/assets/tour.js`, so you can add or reorder them without touching the server
+
+## 9. Modules
+
+Each feature is a self-contained module (`src/modules/<key>/`) that brings its own routes, menu items and tables. Keep only what you need:
+
+- Build time: delete lines in `src/modules/index.ts`. Dependencies are checked at startup
+- Per institution: switch optional modules on or off in Admin, 기능 사용 설정
+- Reuse elsewhere: `src/lib/rules.ts` (attendance and allowance rules) and `public/assets/tour.js` have no dependencies
+
+Core: site, dashboard, courses, trainees, attendance, portal, settings. Optional: applicants, counseling, leaves, allowance, assessments, completion, employment, logs, notices, selfCheckin, integrations, intro. Details in [docs/05-modules.md](docs/05-modules.md).

@@ -9,19 +9,12 @@ import { secureHeaders } from 'hono/secure-headers';
 import { ensureSchema } from './db/schema';
 import { seedDemo } from './db/seed';
 import { loadSession } from './lib/auth';
-import { adminGuard } from './lib/ctx';
+import { adminGuard, portalGuard } from './lib/ctx';
 import { applyPreview, tenantById, tenantByHost } from './lib/tenant';
 import { DEFAULT_BRAND, DEFAULT_MODULES, DEFAULT_POLICY } from './config';
 import type { AppEnv, Env, Tenant } from './types';
 import { Public } from './views/ui';
-import publicRoutes from './routes/public';
-import portalRoutes from './routes/portal';
-import adminRoutes from './routes/admin';
-import peopleRoutes from './routes/people';
-import attendanceRoutes from './routes/attendance';
-import outcomeRoutes from './routes/outcome';
-import recordRoutes from './routes/records';
-import settingsRoutes from './routes/settings';
+import { MODULE_LIST } from './modules';
 
 const app = new Hono<AppEnv>();
 
@@ -104,14 +97,15 @@ app.get('/health', (c) => c.json({ ok: true }));
 app.use('/admin', adminGuard);
 app.use('/admin/*', adminGuard);
 
-app.route('/', publicRoutes);
-app.route('/me', portalRoutes);
-app.route('/admin', adminRoutes);
-app.route('/admin', peopleRoutes);
-app.route('/admin', attendanceRoutes);
-app.route('/admin', outcomeRoutes);
-app.route('/admin', recordRoutes);
-app.route('/admin', settingsRoutes);
+app.use('/me', portalGuard);
+app.use('/me/*', portalGuard);
+
+// Mount every installed module (see src/modules/index.ts)
+for (const m of MODULE_LIST) {
+  if (m.web) app.route('/', m.web);
+  if (m.portal) app.route('/me', m.portal);
+  if (m.admin) app.route('/admin', m.admin);
+}
 
 app.notFound((c) =>
   c.html(

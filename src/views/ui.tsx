@@ -1,7 +1,9 @@
 /** Shared UI: layouts, navigation, tables, form fields */
 import type { Child, FC } from 'hono/jsx';
 import { raw } from 'hono/html';
-import { PRODUCT, ROLE_LABEL, type ModuleKey, type Perm } from '../config';
+import { PRODUCT, ROLE_LABEL } from '../config';
+import { MODULE_LIST } from '../modules';
+import { SECTIONS } from '../modules/types';
 import { can, mod, terms } from '../lib/ctx';
 import { inkFor, isHex } from '../lib/util';
 import type { Course, Ctx } from '../types';
@@ -172,64 +174,32 @@ export const Public: FC<{ c: Ctx; title: string; children?: Child; wide?: boolea
 
 /* ---------- Admin layout ---------- */
 
-interface MenuItem {
+interface NavItem {
   href: string;
   label: string;
-  perm?: Perm;
-  module?: ModuleKey;
   exact?: boolean;
+  order: number;
 }
 
-function menu(c: Ctx): { title: string; items: MenuItem[] }[] {
+/** Sidebar built from the installed modules (src/modules/index.ts), filtered by permission and tenant toggles */
+function menu(c: Ctx): { title: string; items: NavItem[] }[] {
   const t = terms(c);
-  return [
-    { title: '현황', items: [{ href: '/admin', label: '대시보드', exact: true }] },
-    {
-      title: '과정 운영',
-      items: [
-        { href: '/admin/courses', label: `${t.course} 관리` },
-        { href: '/admin/applicants', label: '모집 및 선발', perm: 'applicant.write', module: 'applicants' },
-        { href: '/admin/trainees', label: `${t.trainee} 명부`, perm: 'trainee.read' },
-        { href: '/admin/counseling', label: '상담일지', perm: 'counsel.write', module: 'counseling' },
-      ],
-    },
-    {
-      title: '출결 및 수당',
-      items: [
-        { href: '/admin/attendance', label: '일일 출결', perm: 'attendance.write', exact: true },
-        { href: '/admin/attendance/monthly', label: '월별 출석부', perm: 'attendance.write' },
-        { href: '/admin/attendance/import', label: '출결 자료 업로드', perm: 'attendance.write' },
-        { href: '/admin/leaves', label: '공가 신청', perm: 'attendance.write', module: 'leaves' },
-        { href: '/admin/allowance', label: '훈련장려금', perm: 'allowance.read', module: 'allowance' },
-      ],
-    },
-    {
-      title: '성과 관리',
-      items: [
-        { href: '/admin/assessments', label: '평가', perm: 'assessment.write', module: 'assessments' },
-        { href: '/admin/completion', label: '수료 판정', perm: 'completion.write', module: 'completion' },
-        { href: '/admin/employment', label: '취업 관리', perm: 'employment.write', module: 'employment' },
-      ],
-    },
-    {
-      title: '기록',
-      items: [
-        { href: '/admin/logs', label: '훈련일지', perm: 'log.write', module: 'logs' },
-        { href: '/admin/notices', label: '공지사항', perm: 'notice.write', module: 'notices' },
-      ],
-    },
-    {
-      title: '설정',
-      items: [
-        { href: '/admin/users', label: '사용자 및 권한', perm: 'user.admin' },
-        { href: '/admin/settings/brand', label: '화이트라벨', perm: 'settings.admin' },
-        { href: '/admin/settings/policy', label: '운영 기준', perm: 'settings.admin' },
-        { href: '/admin/settings/modules', label: '기능 사용 설정', perm: 'settings.admin' },
-        { href: '/admin/tenants', label: '기관(테넌트) 관리', perm: 'tenant.admin' },
-        { href: '/admin/audit', label: '감사 로그', perm: 'audit.read' },
-      ],
-    },
-  ];
+  const groups = new Map<string, NavItem[]>(SECTIONS.map((s) => [s, []]));
+  for (const m of MODULE_LIST) {
+    if (!mod(c, m.key)) continue;
+    for (const it of m.menu ?? []) {
+      if (it.perm && !can(c, it.perm)) continue;
+      groups.get(it.section)!.push({
+        href: it.href,
+        label: typeof it.label === 'function' ? it.label(t) : it.label,
+        exact: it.exact,
+        order: it.order ?? 50,
+      });
+    }
+  }
+  return [...groups.entries()]
+    .map(([title, items]) => ({ title, items: items.sort((a, b) => a.order - b.order) }))
+    .filter((g) => g.items.length);
 }
 
 export const Shell: FC<{ c: Ctx; title: string; children?: Child; actions?: Child; sub?: string }> = ({
@@ -241,13 +211,8 @@ export const Shell: FC<{ c: Ctx; title: string; children?: Child; actions?: Chil
 }) => {
   const u = c.get('user')!;
   const path = c.req.path;
-  const sections = menu(c)
-    .map((s) => ({
-      ...s,
-      items: s.items.filter((i) => (!i.perm || can(c, i.perm)) && (!i.module || mod(c, i.module))),
-    }))
-    .filter((s) => s.items.length);
-  const active = (i: MenuItem) => (i.exact ? path === i.href : path === i.href || path.startsWith(i.href + '/'));
+  const sections = menu(c);
+  const active = (i: NavItem) => (i.exact ? path === i.href : path === i.href || path.startsWith(i.href + '/'));
   return (
     <>
       {raw('<!doctype html>')}

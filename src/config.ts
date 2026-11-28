@@ -159,26 +159,11 @@ export const POLICY_PRESETS: { key: string; label: string; values: Partial<Polic
 
 /* ---------- Feature modules ---------- */
 
-export const MODULES = [
-  { key: 'applicants', label: '모집 및 선발', desc: '모집 공고, 온라인 지원서 접수, 서류 및 면접 점수, 합격자 등록' },
-  { key: 'leaves', label: '공가 신청', desc: '예비군, 면접, 병가 등 출석 인정 신청 및 승인' },
-  { key: 'allowance', label: '훈련장려금', desc: '단위기간 출석률 산정 및 장려금 지급 대상 명단 작성' },
-  { key: 'assessments', label: '평가', desc: '평가 항목 및 가중치 설정, 점수 입력' },
-  { key: 'completion', label: '수료 판정', desc: '출석률 및 평가 기준 수료 판정, 수료증 출력' },
-  { key: 'employment', label: '취업 관리', desc: '취업처, 고용보험 가입 여부, 취업률 집계' },
-  { key: 'counseling', label: '상담일지', desc: '훈련생 상담 및 중도탈락 예방 기록' },
-  { key: 'logs', label: '훈련일지', desc: '일자별 교과 진행 내용 기록 및 미작성 점검' },
-  { key: 'notices', label: '공지사항', desc: '기관 및 과정별 공지' },
-  { key: 'selfCheckin', label: '자가 입퇴실', desc: '훈련생 포털 입실 및 퇴실 버튼 (허용 IP 설정 가능)' },
-] as const;
-
-export type ModuleKey = (typeof MODULES)[number]['key'];
-export type Modules = Record<ModuleKey, boolean>;
-
-export const DEFAULT_MODULES: Modules = MODULES.reduce((acc, m) => {
-  acc[m.key] = true;
-  return acc;
-}, {} as Modules);
+// Each feature lives in src/modules/<key>/ and is registered in src/modules/index.ts.
+// Tenants store on/off flags per module key. A missing key means "on".
+export type ModuleKey = string;
+export type Modules = Record<string, boolean>;
+export const DEFAULT_MODULES: Modules = {};
 
 /* ---------- Roles and permissions ---------- */
 
