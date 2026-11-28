@@ -82,7 +82,7 @@ export async function seedDemo(db: D1Database): Promise<void> {
     shortName: '한빛',
     primary: '#1f4fbf',
     accent: '#e8590c',
-    loginNotice: '데모 환경임. 모든 자료는 가상 자료이며 매일 04시(KST)에 초기화됨.',
+    loginNotice: '데모 환경입니다.',
     footerText: '서울특별시 가상구 예시로 123 | 사업자등록번호 000-00-00000 | 개인정보 보호책임자 김행정 | 데모용 가상 정보',
     certIssuer: '한빛디지털훈련원장',
   };
@@ -95,7 +95,7 @@ export async function seedDemo(db: D1Database): Promise<void> {
     termTrainee: '교육생',
     termCourse: '교육과정',
     termInstructor: '멘토',
-    loginNotice: '데모 환경임. 같은 프로그램에 다른 브랜드와 용어를 적용한 예시임.',
+    loginNotice: '데모 환경입니다.',
     footerText: '경기도 가상시 예시대로 45 | 데모용 가상 정보',
     certIssuer: '누리 AI 캠퍼스 운영위원장',
   };

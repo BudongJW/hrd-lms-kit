@@ -77,7 +77,7 @@ web.get('/login', (c) => {
         </form>
         {c.get('demo') ? (
           <p class="muted">
-            데모 환경은 <a href="/#demo">데모 계정</a>으로 접속 바람.
+            데모 계정은 <a href="/#tour">체험하기</a> 화면에서 이용.
           </p>
         ) : null}
         {mod(c, 'applicants') ? (

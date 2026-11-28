@@ -1,32 +1,17 @@
-// Landing page motion: reveal on scroll, count-up numbers, white-label switcher
+// Landing page motion: reveal on scroll, white-label switcher
 (function () {
   'use strict';
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  function countUp(el) {
-    var to = parseInt(el.getAttribute('data-to'), 10) || 0;
-    if (reduce || to === 0) { el.textContent = String(to); return; }
-    var start = null, dur = 1200;
-    function step(t) {
-      if (!start) start = t;
-      var p = Math.min(1, (t - start) / dur);
-      el.textContent = String(Math.round(to * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  }
 
   document.addEventListener('DOMContentLoaded', function () {
     var items = document.querySelectorAll('.reveal');
     if (!('IntersectionObserver' in window) || reduce) {
       items.forEach(function (el) { el.classList.add('in'); });
-      document.querySelectorAll('.count').forEach(countUp);
     } else {
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
           if (!e.isIntersecting) return;
           e.target.classList.add('in');
-          e.target.querySelectorAll('.count').forEach(countUp);
           io.unobserve(e.target);
         });
       }, { threshold: 0.18, rootMargin: '0px 0px -40px 0px' });

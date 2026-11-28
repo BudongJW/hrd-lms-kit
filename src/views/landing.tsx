@@ -152,9 +152,9 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
         <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=2" />
         {protect ? <script src={PROTECT_SCRIPT} defer></script> : null}
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-        <link rel="stylesheet" href="/assets/landing.css?v=8" />
+        <link rel="stylesheet" href="/assets/landing.css?v=9" />
         <script src="/assets/js-flag.js"></script>
-        <script src="/assets/landing.js?v=3" defer></script>
+        <script src="/assets/landing.js?v=4" defer></script>
       </head>
       <body class="lp">
         <header class="lp-head">

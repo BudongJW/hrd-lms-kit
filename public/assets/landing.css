@@ -215,27 +215,31 @@ section h2 { text-align: center; font-size: clamp(26px, 4vw, 40px); letter-spaci
 .callout.in .dot-line { width: 56px; }
 
 /* ---------- Training lifecycle flow ---------- */
+/* Plays once when scrolled into view and then stays still (design rule: no motion longer than 5 seconds without a stop control).
+   Hidden start states apply only when scripts run, so the graphic shows without JavaScript. */
 .flow { max-width: 1080px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 48px) 96px; }
 .flow-track { position: relative; display: flex; justify-content: space-between; }
-.flow-line { position: absolute; left: 10%; right: 10%; top: 36px; height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.flow-line::before { content: ''; position: absolute; inset: 0; background: var(--primary); transform: scaleX(0); transform-origin: left; transition: transform 1.6s var(--ease) 0.2s; }
-.flow-track.in .flow-line::before { transform: scaleX(1); }
-.flow-line i { position: absolute; top: -3px; left: 0; width: 40px; height: 9px; border-radius: 9px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent); opacity: 0; }
-.flow-track.in .flow-line i { opacity: 1; animation: flow-run 2.8s linear 1.8s infinite; }
-@keyframes flow-run { from { left: -40px; } to { left: 100%; } }
+.flow-line { position: absolute; left: 10%; right: 10%; top: 36px; height: 3px; border-radius: 3px; background: var(--primary); overflow: hidden; }
+.flow-line i { position: absolute; top: -3px; left: -40px; width: 40px; height: 9px; border-radius: 9px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent); }
 .flow-step { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; font-weight: 700; font-size: 17px; color: var(--ink); }
 .flow-ico {
   width: 72px; height: 72px; border-radius: 24px; display: grid; place-items: center; background: #fff; color: var(--primary);
-  border: 1px solid var(--line); box-shadow: 0 18px 36px -24px rgba(31, 79, 191, 0.55);
-  transform: scale(0.6); opacity: 0; transition: transform 0.6s var(--ease), opacity 0.6s var(--ease), background 0.3s, color 0.3s;
-  transition-delay: calc(0.25s + var(--i) * 0.28s);
+  border: 1px solid var(--line); box-shadow: 0 18px 36px -24px rgba(31, 79, 191, 0.55); transition: transform 0.3s var(--ease);
 }
 .flow-ico .ico { width: 30px; height: 30px; }
-.flow-step > span:last-child { opacity: 0; transform: translateY(6px); transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); transition-delay: calc(0.4s + var(--i) * 0.28s); }
-.flow-track.in .flow-ico, .flow-track.in .flow-step > span:last-child { transform: none; opacity: 1; }
-.flow-track.in .flow-step .flow-ico { animation: flow-glow 7s ease-in-out infinite; animation-delay: calc(2s + var(--i) * 1.4s); }
-@keyframes flow-glow { 0%, 14%, 100% { background: #fff; color: var(--primary); } 5%, 9% { background: var(--primary); color: #fff; } }
 .flow-step:hover .flow-ico { transform: translateY(-4px); }
+
+.js .flow-line { background: var(--line); }
+.js .flow-line::before { content: ''; position: absolute; inset: 0; background: var(--primary); transform: scaleX(0); transform-origin: left; transition: transform 1.6s var(--ease) 0.2s; }
+.js .flow-track.in .flow-line::before { transform: scaleX(1); }
+.js .flow-track.in .flow-line i { animation: flow-run 1.4s linear 1.6s 1; }
+@keyframes flow-run { from { left: -40px; } to { left: 100%; } }
+.js .flow-ico { transform: scale(0.6); opacity: 0; transition: transform 0.6s var(--ease), opacity 0.6s var(--ease); transition-delay: calc(0.25s + var(--i) * 0.28s); }
+.js .flow-step > span:last-child { opacity: 0; transform: translateY(6px); transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); transition-delay: calc(0.4s + var(--i) * 0.28s); }
+.js .flow-track.in .flow-ico, .js .flow-track.in .flow-step > span:last-child { transform: none; opacity: 1; }
+.js .flow-track.in .flow-step:hover .flow-ico { transform: translateY(-4px); transition-delay: 0s; }
+.js .flow-track.in .flow-ico { animation: flow-glow 0.9s ease-in-out 1; animation-delay: calc(1.8s + var(--i) * 0.3s); }
+@keyframes flow-glow { 0%, 100% { background: #fff; color: var(--primary); } 35%, 65% { background: var(--primary); color: #fff; } }
 @media (max-width: 640px) {
   .flow { padding: 8px 16px 48px; }
   .flow-line { top: 26px; }
@@ -554,8 +558,8 @@ html { scroll-padding-top: 80px; }
   .bar::after { width: var(--w); }
   .spark i { height: var(--h); }
   .ring-fg { stroke-dasharray: var(--v) 100; }
-  .flow-line::before { transform: scaleX(1); }
-  .flow-ico, .flow-step > span:last-child { opacity: 1; transform: none; }
+  .js .flow-line::before { transform: scaleX(1); }
+  .js .flow-ico, .js .flow-step > span:last-child { opacity: 1; transform: none; }
   .steps li { opacity: 1; transform: none; }
 }
 

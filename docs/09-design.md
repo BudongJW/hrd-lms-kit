@@ -99,6 +99,7 @@ Applied across the landing page, intro deck, share image, logo and admin app:
 - two-tone focus ring and scroll padding under the sticky header
 - pause button for the rotating institution screens, also paused on focus
 - reveal-on-scroll only when scripts run, so content never stays hidden
+- count-up stat band replaced by a five-step training flow (recruitment, attendance, allowance, completion, employment) that animates once and then stays still
 
 Open, because they change the look the landing page was asked to have:
 
@@ -107,6 +108,5 @@ Open, because they change the look the landing page was asked to have:
 | Floating phone mockups in the hero | Fake miniature screens; administrators work on desktops | Replace with one real screenshot of the attendance grid and one of trainee check-in |
 | Generated illustrations (`hero-blob`, `mint-blob`, `role-*.webp`) | AI-made textures and clay figures; purple blobs now clash with the solid blue | Remove, or use real screenshots |
 | Endless decorative motion (blob drift, phone float, pulse) | Fails WCAG 2.2.2 without a stop control | Stop after one cycle, or remove |
-| Count-up stat band | Big-number pattern | Plain fact row |
 | Centered hero layout | Generic hero | Left-aligned text with a screenshot on the right |
 | Glass role cards | Card-kit pattern with glassmorphism | Plain ordered steps |
