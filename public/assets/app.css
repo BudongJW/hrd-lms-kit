@@ -362,3 +362,36 @@ details.consent .check input { margin-top: 3px; }
 }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
 input[type='file']:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* ---------- Dropout and dismissal cases ---------- */
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 0; font-size: 14px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.warn-text { color: var(--r); }
+.case-steps { list-style: none; margin: 0; padding: 0; }
+.case-steps > li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); position: relative; }
+.case-steps > li:last-child { border-bottom: 0; }
+.cs-no { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--n-bg); color: var(--muted); }
+.case-steps .done .cs-no { background: var(--g-bg); color: var(--g); }
+.case-steps .now .cs-no { background: var(--brand); color: #fff; }
+.case-steps .todo strong { color: var(--muted); }
+.cs-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.cs-body .pre { margin-top: 4px; }
+.cs-form { margin-top: 10px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
+.cs-form p { margin: 0 0 8px; }
+.cancel-case { display: flex; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.cancel-case input { flex: 1; }
+.letter { width: 210mm; min-height: 297mm; margin: 0 auto 24px; background: #fff; padding: 24mm 22mm; display: flex; flex-direction: column; page: letter; }
+.letter h1 { text-align: center; font-size: 30px; letter-spacing: 0.2em; margin: 6mm 0 12mm; }
+.letter-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.letter-table th, .letter-table td { border: 1px solid #555; padding: 10px 12px; vertical-align: top; }
+.letter-table th { width: 22%; background: #f3f4f6; font-weight: 600; white-space: nowrap; }
+.letter-text { font-size: 16px; line-height: 1.9; margin: 12mm 0 0; }
+.letter-note { font-size: 14px; line-height: 1.8; margin: 6mm 0 0; padding: 10px 12px; border: 1px solid var(--line-strong); }
+.letter .cert-date { margin-top: 14mm; }
+.letter-receipt { margin-top: auto; padding-top: 10mm; border-top: 1px dashed #999; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; }
+.sign-line { display: inline-block; min-width: 90px; margin-left: 8px; color: var(--muted); }
+@page letter { size: A4 portrait; margin: 0; }
+@media print {
+  .letter { margin: 0; width: auto; min-height: 297mm; }
+}

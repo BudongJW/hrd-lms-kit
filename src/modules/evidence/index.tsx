@@ -13,6 +13,8 @@ import { dateLabel, isDate, str } from '../../lib/util';
 import type { AppEnv, Ctx } from '../../types';
 import { Badge, Card, Empty, Field, Public, Select, Shell } from '../../views/ui';
 import { defineModule } from '../types';
+import { hasTable } from '../index';
+import { safeBack } from '../../lib/http';
 import { EVIDENCE_STATUS, MAX_FILE_BYTES, OWNER_TYPES, TABLES, getBytes, isOwnerType, purgeFiles, readFile, saveFile, type OwnerType } from './store';
 
 export { OWNER_TYPES, purgeFiles } from './store';
@@ -270,7 +272,7 @@ admin.get('/evidence/:id/file', need('pii.read', 'evidence'), async (c) => {
 admin.post('/evidence', need('trainee.write', 'evidence'), async (c) => {
   const f = await c.req.parseBody();
   const t = await getTrainee(c, str(f.trainee_id, 12));
-  const back = t ? `/admin/trainees/${t.id}#evidence` : '/admin/evidence';
+  const back = safeBack(f.back, t ? `/admin/trainees/${t.id}#evidence` : '/admin/evidence');
   if (!t) return go(c, back, 'e:notfound');
   if (isDemo(c)) return go(c, back, 'e:demo');
   const ownerType = str(f.owner_type, 20);
@@ -279,10 +281,17 @@ admin.post('/evidence', need('trainee.write', 'evidence'), async (c) => {
   if (!isOwnerType(ownerType) || !title || (date && !isDate(date))) return go(c, back, 'e:invalid');
   const health = f.health === '1';
   if (health && f.consent !== '1') return go(c, back, 'e:consent');
+  // A case file must belong to this trainee's case
+  let ownerId: number | null = null;
+  if (ownerType === 'case' && f.owner_id) {
+    const k = hasTable('cases') ? await c.env.DB.prepare('SELECT id FROM cases WHERE id = ? AND trainee_id = ? AND tenant_id = ?').bind(Number(str(f.owner_id, 12)), t.id, tid(c)).first<{ id: number }>() : null;
+    if (!k) return go(c, back, 'e:invalid');
+    ownerId = k.id;
+  }
   const v = await readFile(f.file);
   if ('error' in v) return go(c, back, `e:${v.error}`);
   const id = await saveFile(c.env, v, {
-    tenantId: tid(c), traineeId: t.id, courseId: t.course_id, ownerType, ownerId: null, title, relatedDate: date || null,
+    tenantId: tid(c), traineeId: t.id, courseId: t.course_id, ownerType, ownerId, title, relatedDate: date || null,
     health, consentAt: health ? new Date().toISOString() : null, uploadedBy: c.get('user')!.id, byTrainee: false, status: '승인',
   });
   await audit(c, 'evidence.upload', `id:${id}`, `${t.name} ${title}`);

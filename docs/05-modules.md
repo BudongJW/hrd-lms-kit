@@ -42,6 +42,7 @@ The registry then:
 | `applicants` | optional | Public course listing, online application, selection, enrollment | `trainees` | `applicants` |
 | `counseling` | optional | Counseling log | `trainees` | `counseling` |
 | `leaves` | optional | Leave requests (trainee) and approval as excused attendance | `attendance` | `leave_requests` |
+| `cases` | optional | Dropout and dismissal cases: causes found in attendance, written warning, notice, appeal, status change, HRD-Net entry (see section 10) | `attendance` | `cases`, `case_steps` |
 | `evidence` | optional | Evidence files for leave, attendance corrections, employment and dismissal cases; review inbox, audited viewing (see section 9) | `trainees` | `evidence_files`, `evidence_chunks` |
 | `allowance` | optional | Unit-period rates, training allowance, special allowance, payment list | `attendance` | |
 | `assessments` | optional | Assessment items, weights, scores | `trainees` | `assessments`, `scores` |
@@ -208,4 +209,21 @@ npx wrangler r2 bucket create hrd-lms-evidence
 ```
 
 New uploads go to R2; files already in the database keep working. Keep the bucket private (no public access, no custom domain).
+
+## 10. Dropout and dismissal cases (`cases`)
+
+Each case follows fixed steps in order. Nothing changes a trainee's status on its own: the 학적 변경 step does it when staff record it.
+
+| Kind | Basis | Steps |
+|---|---|---|
+| 의무 제적 (absence limits, fraudulent attendance, harm to others) | 운영규정 제35조① | 사유 확인, 훈련생 통보, 학적 변경 (dismissal date defaults to the day after the cause), HRD-Net 입력 |
+| 재량 제적 (poor attitude, breach of the published trainee rules) | 제35조②③ | 사유 기록, 서면 경고 with an improvement deadline, 개선 여부 판단 (improved closes the case), 제적 통보, 학적 변경, 이의심사 (upheld restores the earlier status), HRD-Net 입력 |
+| 중도 포기 | 제38조 | 사유 확인 (the specific reason is required), 학적 변경, HRD-Net 입력. Inside the registration period it is 수강철회, after it 미수료 (중도포기) |
+
+- The case list scans running courses and lists trainees whose attendance crossed the policy limits (total absences over 20%, or 50% in a unit period of 14 or more training days), with the first day the limit was crossed. Correcting attendance makes the entry disappear
+- Discretionary dismissal is refused once the trainee has taken 80% of the training days (제35조②)
+- The written warning and the dismissal notice print on A4 with the institution's seal block and a receipt line. The dismissal notice for discretionary cases states the 3-day appeal deadline (제35조③)
+- A case can be cancelled until the status step; afterwards only an upheld appeal reverses it
+- Files for a case (signed receipts, statements) are stored with the `evidence` module
+- Pure rules are in `src/modules/cases/rules.ts` with tests in `test/cases.test.ts`
 

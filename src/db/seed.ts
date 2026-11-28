@@ -11,6 +11,7 @@ import { todayKST } from '../lib/util';
 import { hasTable, INSTALLED_TABLES } from '../modules';
 import { emptyBitmap, encodeBitmap, markRange, percent } from '../modules/lectures/progress';
 import { seedEvidence } from '../modules/evidence/seed';
+import { seedCases } from '../modules/cases/seed';
 
 export const DEMO_ACCOUNTS = [
   { login_id: 'demo-admin', label: '기관 관리자', org: '한빛디지털훈련원', desc: '전체 메뉴, 화이트라벨, 권한 설정' },
@@ -456,4 +457,5 @@ export async function seedDemo(db: D1Database): Promise<void> {
   );
   await db.batch(stmts);
   await seedEvidence(db);
+  await seedCases(db);
 }

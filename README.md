@@ -33,6 +33,7 @@ Open-source LMS template for the administrative side of government-funded vocati
 |  | Recruitment | Public course listing, online application with privacy consent, document and interview scores, bulk enrollment of accepted applicants |
 | Trainees | Roster | Single and CSV import, status changes (dropout, early employment), masked personal data in lists |
 |  | Counseling log | Records by counseling type, list of trainees not yet counseled |
+|  | Dropout and dismissal | Trainees over the absence limits listed with the date the limit was crossed; written warning, notice, 3-day appeal and HRD-Net entry tracked step by step; printable letters |
 | Attendance | Daily attendance | Status entry, automatic judgement from check-in and check-out times, bulk fill |
 |  | Monthly sheet | Symbol-based attendance sheet, print, CSV export |
 |  | Attendance import | Bulk import of HRD-Net e-attendance CSV, disambiguation by birth date |

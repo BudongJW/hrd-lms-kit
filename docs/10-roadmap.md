@@ -10,21 +10,16 @@ Gaps found by comparing the kit with open-source LMSs (Moodle, Canvas, Open edX,
 | Administrative deadline board | `deadlines` | 운영규정 제29조, 제32조①, 제33조②, 제34조④, 제35조, 제38조, 제40조 |
 | Staff two-step login (TOTP), admin IP allow list, idle logout | core (`site`, settings) | 개인정보의 안전성 확보조치 기준 제6조 |
 | Evidence attachments: trainee and staff upload, review inbox (approve, reject, ask for more), audited viewing, health-data consent, 5-year purge date | `evidence` | 운영규정 별표3, 제34조④, 제40조③, 제58조; 개인정보 보호법 제23조 |
+| Dropout and dismissal cases: causes found in attendance, written warning and improvement deadline, notice letters, 3-day appeal with reinstatement, 수강철회 versus 미수료, HRD-Net entry check | `cases` | 운영규정 제35조①~④, 제38조 |
 
 ## Must (next)
 
-### 1. Dropout and dismissal case workflow
-- Opens a case from the existing rules (absence 50% or more within a unit period of 14+ days, total over 20%) or manually for conduct
-- Steps, in order: warning letter (discretionary cases), improvement deadline, decision, notice, 3-day appeal window, status change, HRD-Net entry checklist with reason code
-- Never changes status automatically; a successful appeal reverts it; leaving within the roster window is 수강철회, not dismissal
-- Basis: 운영규정 제35조②~④, 제38조②
-
-### 2. Written notices and acknowledgements
+### 1. Written notices and acknowledgements
 - Versioned notice pack per course: dismissal rules, Form 20 consent items, survey and last-month allowance notice, safety and insurance information, institution rules
 - Trainees acknowledge in the portal (time, IP, version hash) or staff upload a signed paper copy; every version stays linked to who signed it
 - Basis: 운영규정 제35조④, 제57조
 
-### 3. Retention, purge and privacy requests
+### 2. Retention, purge and privacy requests
 - One retention period per record class (attendance and evidence 5 years, access logs 1 to 2 years, permission logs 3 years); a nightly list of records due; approval by the privacy officer; destruction log
 - Privacy request log (access, correction, deletion, suspension) with the 10-day due date and a per-person export
 - Legal hold blocks purging; statistics keep anonymized counts

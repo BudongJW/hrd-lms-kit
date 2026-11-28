@@ -58,6 +58,10 @@ const ERR: Record<string, string> = {
   nofile: '첨부 파일이 없음',
   filesize: '파일 용량 초과 (최대 3MB)',
   filetype: 'PDF, JPG, PNG, HEIC 파일만 제출 가능',
+  notactive: '수강 중인 훈련생이 아님',
+  late80: '훈련일수의 80% 이상을 수강하여 재량 제적 불가 (운영규정 제35조②)',
+  order: '처리 순서가 맞지 않음. 화면을 새로 고친 뒤 다시 시도 바람',
+  closed_case: '종결된 사건임',
 };
 
 export const Flash: FC<{ c: Ctx }> = ({ c }) => {
@@ -107,7 +111,7 @@ const Head: FC<{ c: Ctx; title: string }> = ({ c, title }) => {
           href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
         />
       ) : null}
-      <link rel="stylesheet" href="/assets/app.css?v=4" />
+      <link rel="stylesheet" href="/assets/app.css?v=5" />
       <style dangerouslySetInnerHTML={{ __html: brandCss(c) }} />
       <script src="/assets/app.js?v=2" defer></script>
       {c.get('demo') ? (
@@ -364,6 +368,13 @@ const TONE: Record<string, string> = {
   제출: 'b',
   보완요청: 'y',
   대체: 'n',
+  진행: 'b',
+  제적: 'r',
+  개선: 'g',
+  원상회복: 'g',
+  수강철회: 'b',
+  중도포기: 'y',
+  취소: 'n',
   접수: 'n',
   서류합격: 'b',
   최종합격: 'g',
