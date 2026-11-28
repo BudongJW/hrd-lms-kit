@@ -5,6 +5,8 @@
   "compatibility_date": "2026-11-01",
   // Keep the *.workers.dev address even when custom domains are attached
   "workers_dev": true,
+  // No public per-version preview addresses
+  "preview_urls": false,
   "assets": {
     "directory": "./public"
   },
