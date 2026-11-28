@@ -346,11 +346,14 @@ admin.get('/attendance/requests', need('attendance.write'), async (c) => {
   )
     .bind(course.id, `${month}-01`, `${month}-31`)
     .all<{ date: string; status: string; check_in: string | null; check_out: string | null; note: string | null; updated_at: string; name: string }>();
+  const org = c.get('tenant').brand.orgName;
+  // 신청일 defaults to the next day: the request is due by the day after the event (운영규정 제34조④)
+  const late = (x: { date: string; updated_at: string }) => x.updated_at.slice(0, 10) > addDays(x.date, 1);
   return c.html(
     <Shell
       c={c}
       title="출석입력요청대장"
-      sub={`${course.name} ${course.cohort} | ${month.replace('-', '년 ')}월 | 직접 입력(수기 정정)된 출결 기록`}
+      sub={`${course.name} ${course.cohort} | ${month.replace('-', '년 ')}월 | 직접 입력(수기 정정)된 출결 기록 | 국민내일배움카드 운영규정 별지 제18호서식`}
       actions={
         <button type="button" class="btn ghost" data-print>
           인쇄
@@ -358,8 +361,30 @@ admin.get('/attendance/requests', need('attendance.write'), async (c) => {
       }
     >
       <div class="print-only print-head">
-        <h2>출석입력요청대장 ({course.name} {course.cohort})</h2>
-        <p>{c.get('tenant').brand.orgName}</p>
+        <h2>출석입력요청대장</h2>
+        <table class="ledger-head">
+          <tbody>
+            <tr>
+              <th>훈련과정명</th>
+              <td>
+                {course.name} {course.cohort}
+              </td>
+              <th>훈련기간</th>
+              <td>
+                {dateLabel(course.start_date)} ~ {dateLabel(course.end_date)}
+              </td>
+            </tr>
+            <tr>
+              <th>훈련시간</th>
+              <td>
+                {course.start_time} ~ {course.end_time}
+              </td>
+              <th>대장관리자</th>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="ledger-org">{org}</p>
       </div>
       <Card>
         {results.length === 0 ? (
@@ -369,29 +394,30 @@ admin.get('/attendance/requests', need('attendance.write'), async (c) => {
             <table>
               <thead>
                 <tr>
+                  <th>일련번호</th>
                   <th>발생일</th>
-                  <th>입력일</th>
-                  <th>성명</th>
+                  <th>신청일</th>
+                  <th>훈련생 성명</th>
                   <th>사유</th>
-                  <th>입실(외출)</th>
-                  <th>퇴실(귀원)</th>
-                  <th>처리 상태</th>
+                  <th>입실시간 (외출시간)</th>
+                  <th>퇴실시간 (귀원시간)</th>
                   <th>훈련생 서명</th>
                   <th>관리자 서명</th>
                 </tr>
               </thead>
               <tbody>
-                {results.map((x) => (
+                {results.map((x, i) => (
                   <tr>
+                    <td class="r">{i + 1}</td>
                     <td class="nowrap">{dateLabel(x.date)}</td>
-                    <td class="nowrap small">{dateLabel(x.updated_at)}</td>
+                    <td class="nowrap small">
+                      {dateLabel(x.updated_at)}
+                      {late(x) ? <span class="tag r no-print">기한 경과</span> : null}
+                    </td>
                     <td class="nowrap">{x.name}</td>
                     <td class="small">{x.note ?? ''}</td>
                     <td>{x.check_in ?? ''}</td>
                     <td>{x.check_out ?? ''}</td>
-                    <td>
-                      <Badge s={x.status} />
-                    </td>
                     <td class="sign"></td>
                     <td class="sign"></td>
                   </tr>
@@ -401,9 +427,10 @@ admin.get('/attendance/requests', need('attendance.write'), async (c) => {
           </div>
         )}
         <ul class="dash hint">
-          <li>카드 분실, 단말기 고장 등으로 HRD-Net(고용24) 출석입력을 요청한 경우 사유 발생 다음날까지 요청 필요</li>
-          <li>훈련생은 사유 발생일 당일 훈련 종료 후 자필 서명, 대장은 기관에 비치 (현장 실무인재 양성 운영규정 별지 제13호 서식 참고)</li>
-          <li>비고 칸에 사유를 입력해 두면 이 대장에 표시됨</li>
+          <li>카드 분실 또는 훼손, 정전, 단말기 고장 등으로 출결을 남기지 못한 경우 사유가 발생한 날의 다음 날까지 HRD-Net(고용24)으로 출석입력 요청 (운영규정 제34조④). 지방고용노동관서가 확인 후 처리</li>
+          <li>사유 칸에는 카드 분실 또는 훼손, 정전, 단말기 고장, 카드 발급 지연 등을 적음. 교대근무로 시간을 바꾼 경우 바꾼 과정명과 일시를 함께 적음</li>
+          <li>훈련생은 해당일 훈련 종료 후 성명을 정자로 직접 쓰고(서명이나 특수문자 불가), 대장관리자도 직접 서명. 대장은 기관에 비치</li>
+          <li>신청일은 LMS에 정정 입력한 날로 채워짐. 실제 HRD-Net 요청일과 다르면 인쇄본에 바로잡아 적음</li>
         </ul>
       </Card>
     </Shell>,

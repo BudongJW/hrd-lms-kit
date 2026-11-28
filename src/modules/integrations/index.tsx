@@ -760,9 +760,14 @@ admin.get('/integrations/hrdnet', need('attendance.write', 'integrations'), asyn
             </table>
           </div>
         )}
-        <p class="hint">
-          HRD-Net 기록이 공식 기준임. 차이가 있으면 LMS 출결을 고치거나, HRD-Net 쪽 정정이 필요하면 출결 정정 절차(증빙 첨부)로 처리. 이 화면은 HRD-Net에 아무것도 전송하지 않음.
-        </p>
+        <ul class="dash hint">
+          <li>HRD-Net 기록이 공식 기준임. 차이가 있으면 LMS 출결을 고치거나, HRD-Net 쪽 정정이 필요하면 출석입력 요청으로 처리</li>
+          <li>
+            출석입력 요청은 사유가 발생한 날의 다음 날까지 가능 (운영규정 제34조④). LMS에 정정 입력한 기록은{' '}
+            <a href={`/admin/attendance/requests?course=${course.id}&month=${month}`}>출석입력요청대장</a>(별지 제18호서식)으로 인쇄됨
+          </li>
+          <li>이 화면은 HRD-Net에 아무것도 전송하지 않음</li>
+        </ul>
       </Card>
     </Page>,
   );

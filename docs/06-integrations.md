@@ -30,13 +30,21 @@ For local development put them in `.dev.vars` (never commit that file). For 공�
 
 ## 2. Write access does not exist
 
-There is no public API that lets a training institution send attendance, completion reports or employment results to HRD-Net or 고용24. Every API found is a lookup. Official records are entered through HRD-Net screens and the 고용24 attendance app (QR or beacon). Remote-training monitoring data reaches HRDK through the mandated EMON collection, which is not a public API.
+There is no public API that lets a training institution send attendance, completion reports or employment results to HRD-Net or 고용24. Both Open API portals list lookup services only. Official records reach HRD-Net through these routes, none of which an LMS can join through a public process:
+
+| Route | Who runs it | Note |
+|---|---|---|
+| Attendance capture: card-tap terminals, fingerprint readers, the HRD 출결관리 app (QR, beacon, 신호전송), 지정맥 at 일학습병행 공동훈련센터 | 제휴카드사 (terminals, 운영규정 제2조), 한국고용정보원 (app) | 운영규정 제34조① requires "지문인식 등 별도로 인정하는 출결관리시스템". No vendor registration or 연계 규격 is published |
+| 출석입력 요청 when capture failed | Institution on HRD-Net, checked by the 지방고용노동관서 | Due the day after the event (제34조④); the 출석입력요청대장 (별지 제18호서식) is kept on paper with handwritten names |
+| EMON (원격훈련 자동모니터링시스템) | HRDK | Mandatory system-to-system link for internet remote courses and the remote part of 혼합훈련 (운영규정 별표 6). Certified per institution through the 고용센터 and the 공단 훈련품질향상센터, with strict server rules (no sharing between institutions). Not used for classroom or 비대면실시간 KDT courses |
+| HRD-Net institution screens | Institution staff | 수료보고, 취업상황, 훈련생 변동 and timetables are keyed on screen; some screens take Excel uploads (section 5) |
 
 So the kit is built to:
 
 - record attendance locally for daily operations, allowances and completion forecasts
 - leave official reporting to HRD-Net
-- pull the HRD-Net record back and flag every difference (HRD-Net 출결 screen)
+- pull the HRD-Net record back and flag every difference (HRD-Net 출결 screen), then print the 출석입력요청대장 for the corrections
+- leave remote-training certification to STEP or a certified LMS (the `lectures` module is internal attendance only)
 
 ## 3. Details per API
 
@@ -104,14 +112,70 @@ So the kit is built to:
 | 원격훈련모니터링 datasets (`emonService`, `lomsService`) | Aggregate statistics only | No per-institution attendance or completion data |
 | 인구감소지역 | Regional allowance eligibility | No API. Maintain the list from the 행정안전부 notice (89 areas designated in 2021; news reports in October 2026 describe a re-designation, so check the current notice) |
 
-## 5. Risks
+## 5. File exchange with HRD-Net screens
+
+HRD-Net institution screens follow a [양식다운], fill, [엑셀업로드], [데이터검증], [저장] pattern. The template always comes from the screen, so the layout that counts is whatever [양식다운] returns on the day.
+
+| Feature | Screen | Source | Layout known | In the kit |
+|---|---|---|---|---|
+| 전자시간표 엑셀업로드 (including 변경신고) | 통합심사과정 전자시간표 | 한국고용정보원 notice, 2019-07-31 | From a third-party copy of the sample (below), not test-uploaded | Not yet |
+| 코드정보 다운로드 (강사, 시설, 교과목 codes) | same | same | Partly | Not yet |
+| 훈련생 엑셀일괄업로드 | 사업주훈련 > 훈련실시관리 > 훈련생등록 | HRDK 2018 manual | No | No |
+| 출석입력요청 (one request at a time, ledger attached) | 출결관리 > 출석입력요청 | HRDK 2018 manual; 별지 제18호서식 | Form columns official | Ledger printout |
+| 월별 출석부 download | not confirmed | third-party code only | Symbol legend unconfirmed | No |
+| 취업정보, 수료, 중도탈락, 만족도 bulk upload | none found | | | |
+
+### 5.1 출석입력요청대장 (별지 제18호서식)
+
+Header: 훈련과정명, 훈련기간, 훈련시간, 대장관리자, institution name. Columns: 일련번호, 발생일, 신청일, 훈련생 성명, 사유, 입실시간(외출시간), 퇴실시간(귀원시간), 훈련생 서명, 관리자 서명. The trainee writes their name by hand after training that day; the LMS prints the form pre-filled from manual corrections (출결 > 출석입력요청대장).
+
+### 5.2 전자시간표 upload (unverified)
+
+From a sample workbook reproduced in an open-source tool. Confirm with one test upload before relying on it.
+
+| Col | Header | Format |
+|---|---|---|
+| A | 훈련일자 | YYYYMMDD |
+| B | 훈련시작시간 | HHMM |
+| C | 훈련종료시간 | HHMM |
+| D | 방학/원격여부 | N for a normal day; other codes not confirmed |
+| E | 시작시간 | HHMM, one row per 교시 |
+| F | 시간구분 | 1 class, 2 lunch (lunch rows leave G to I blank) |
+| G | 훈련강사코드 | HRD-Net code |
+| H | 교육장소(강의실)코드 | HRD-Net code |
+| I | 교과목(및 능력단위)코드 | HRD-Net code |
+
+Row 1 holds two merged captions, row 2 the headers, every cell is text.
+
+## 6. Employment verification
+
+- 취업 (운영규정 제40조②): within 6 months of training end, a contract of 60+ hours a month (15+ a week, including workplaces outside 고용보험), or fewer hours while insured, or 10+ days a month as an insured day worker, or a new 사업자등록 that shows a business started
+- Entry (제40조③): within 7 months, the institution enters 취업상황 on HRD-Net and gives evidence (재직증명서, 근로계약서, 사업자등록증) to the 지방고용노동관서. Trainees insured under 고용보험 need no entry or evidence; HRD-Net takes them from insurance data
+- So manual entry and evidence are needed for uninsured workplaces, 창업 and day work not in insurance data. 프리랜서 and 해외취업 must fit a labour contract or a 사업자등록; no official evidence list was found
+- 고용24 통합경력증명 (since 2026-07-29) lists 고용보험 history, 사업자등록 and training completions and can be checked by QR code or issuance number. Asking a trainee for this PDF and checking it is a practical evidence step. A consent-based API opened to private job platforms in November 2026; whether training institutions may use it is not confirmed
+- 공공 마이데이터 can deliver 고용보험 자격이력내역서 and 건강보험 자격득실확인서, but a private institution would need approval through an 이용지원기관, an on-site inspection and up to 3 months, and its eligibility is unclear. Not pursued
+- The `evidence` module stores employment evidence; the employment screen keeps the insured flag
+
+## 7. What to build next from this research
+
+| Rank | Item | Effort | Risk |
+|---|---|---|---|
+| 1 | 전자시간표 export in the layout above, with import of the HRD-Net 코드정보 file and checks (dates, HHMM, lunch row, codes present) | 1 to 3 weeks | Medium until a pilot institution test-uploads one file |
+| 2 | Mismatch worklist from the HRD-Net 출결 check with next-day deadlines (ledger printout done) | days | Low |
+| 3 | 수료보고 and 취업상황 assistants mirroring the HRD-Net fields, with evidence packs | 1 to 3 weeks | Low |
+| 4 | Template-driven exporter: the institution uploads its own [양식다운] file and maps fields onto it | days | Low to medium |
+| Not pursued | EMON-ready remote module, third-party attendance capture, 공공 마이데이터 이용기관, scraping or automating HRD-Net screens | | No public path, certification per institution, or terms and security concerns |
+
+Open questions for a pilot institution or the HRD-Net help desk: current [양식다운] templates for 전자시간표 and 훈련생 일괄업로드; codes for 전자시간표 column D; whether 취업정보 has a bulk upload on 통합심사과정 screens; the 월별 출석부 symbol legend; whether a private institution can receive documents in a 법인 전자문서지갑 or use the 고용24 career API.
+
+## 8. Risks
 
 - **Approval**: 고용24 and HRD-Net keys are reviewed by staff with no published timeline. Keys may not be transferred to another institution, so a hosted multi-institution service should have each institution apply for its own key. This kit currently reads keys from Worker secrets, which fits one institution per deployment
 - **Format drift**: HRD-Net moved domains in 2024 and switched to UTF-8; fields have been dropped before. The XML reader ignores unknown tags and the screens show the provider's error message when a call fails
 - **Transport**: browsers would block some of these APIs (mixed content, CORS). All calls run on the server so keys and personal data never reach the browser
 - **Quotas**: development quotas on 공공데이터포털 are 1,000 to 10,000 calls per day. Responses are cached in `api_cache`
 
-## 6. Reusing the clients
+## 9. Reusing the clients
 
 `src/modules/integrations/clients.ts` has no framework dependency. Each function takes a key and returns plain objects:
 
@@ -121,7 +185,7 @@ const holidays = await fetchHolidaysForYear(env.DATA_GO_KR_KEY, 2027);
 const status = await fetchBizStatus(env.DATA_GO_KR_KEY, ['1234567890']);
 ```
 
-## 7. Sources
+## 10. Sources
 
 - 고용24 OPEN-API: https://www.work24.go.kr/cm/e/a/0110/selectOpenApiIntro.do
 - HRD-Net Open API: https://hrd.work24.go.kr/hrdp/ap/papao/PAPAO0100D.do
@@ -130,3 +194,11 @@ const status = await fetchBizStatus(env.DATA_GO_KR_KEY, ['1234567890']);
 - 한국산업인력공단 국가자격 시험일정: https://www.data.go.kr/data/15074408/openapi.do
 - NCS 국가직무능력표준 정보: https://www.data.go.kr/data/15157547/openapi.do
 - 고용24 채용정보 license (data.go.kr 3038225): https://www.data.go.kr/data/3038225/openapi.do
+- 국민내일배움카드 운영규정 (고시 제2026-39호): https://www.law.go.kr/LSW/flDownload.do?flSeq=164650521
+- 사업주 직업능력개발훈련 지원규정 (고시 제2026-69호): https://www.law.go.kr/LSW/flDownload.do?flSeq=170515273
+- HRDK 2018 사업주 직업능력개발훈련 업무매뉴얼 (출석입력요청, 훈련생 엑셀일괄업로드, 수료보고)
+- 고용24 FAQ on the HRD 출결관리 app after 고용24 launch: https://m.work24.go.kr/cm/c/a/0130/selectBbttInfo.do?bbsClCd=VJQMx%2Fa2p6AfqLQqwR8sSQ%3D%3D&ntceStno=305
+- EMON open datasets: https://www.data.go.kr/data/15087087/openapi.do, https://www.data.go.kr/data/15090190/openapi.do
+- 고용24 통합경력증명 (MOEL press release, 2026-09-10): https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=19925
+- 공공 마이데이터 서비스 수행 가이드 Ver.1.6 (draft, 2026-10): https://adm.mydata.go.kr/images/guide.pdf
+- 전자시간표 sample layout (third-party reproduction): https://github.com/ghost3804/timetable

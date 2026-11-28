@@ -16,7 +16,7 @@ Gaps found by comparing the kit with open-source LMSs (Moodle, Canvas, Open edX,
 
 ## Must (next)
 
-The four items found in the first gap analysis are done (see above). Next candidates come from the HRD-Net integration research in [06-integrations.md](06-integrations.md).
+The four items found in the first gap analysis are done (see above). Next candidates come from the HRD-Net integration research ([06-integrations.md](06-integrations.md) section 7): the 전자시간표 upload file (needs one test upload by a pilot institution), a mismatch worklist from the HRD-Net attendance check, and 수료보고 and 취업상황 entry assistants.
 
 ## Should
 
