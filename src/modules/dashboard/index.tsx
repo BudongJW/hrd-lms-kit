@@ -10,6 +10,7 @@ import { Badge, Card, Confirm, Empty, Field, Meter, Select, Shell, Stat } from '
 import { defineModule } from '../types';
 import { courseOptions, csvResponse, readUpload, safeBack } from '../../lib/http';
 import { ipAllowed, me } from '../../lib/portal';
+import { openRequests } from '../privacy';
 
 const admin = new Hono<AppEnv>();
 
@@ -47,6 +48,8 @@ admin.get('/', async (c) => {
       : Promise.resolve(null),
   ]);
 
+  const privacyReq = await openRequests(c);
+
   // Missing training logs (last 30 days)
   let missingLogs = 0;
   if (mod(c, 'logs')) {
@@ -75,6 +78,7 @@ admin.get('/', async (c) => {
         />
         <Stat label="중도탈락 위험" value={`${risks.length}명`} tone={risks.length ? 'warn' : ''} note="출석률 또는 연속 결석 기준" />
         {mod(c, 'leaves') ? <Stat label="공가 승인 대기" value={`${leaves?.n ?? 0}건`} tone={leaves?.n ? 'warn' : ''} href="/admin/leaves" /> : null}
+        {privacyReq ? <Stat label="정보주체 요구 처리" value={`${privacyReq.n}건`} tone={privacyReq.late ? 'warn' : ''} note={privacyReq.late ? `기한 경과 ${privacyReq.late}건` : '10일 이내 처리'} href="/admin/privacy/requests" /> : null}
         {evidence ? <Stat label="증빙 검토 대기" value={`${evidence.n}건`} tone={evidence.n ? 'warn' : ''} href="/admin/evidence" /> : null}
         {mod(c, 'applicants') ? <Stat label="서류 검토 대기" value={`${recruit?.n ?? 0}명`} href="/admin/applicants" /> : null}
         {mod(c, 'logs') ? <Stat label="훈련일지 미작성" value={`${missingLogs}일`} tone={missingLogs ? 'warn' : ''} note="최근 30일" href="/admin/logs" /> : null}

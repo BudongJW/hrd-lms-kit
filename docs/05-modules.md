@@ -44,6 +44,7 @@ The registry then:
 | `leaves` | optional | Leave requests (trainee) and approval as excused attendance | `attendance` | `leave_requests` |
 | `cases` | optional | Dropout and dismissal cases: causes found in attendance, written warning, notice, appeal, status change, HRD-Net entry (see section 10) | `attendance` | `cases`, `case_steps` |
 | `acks` | optional | Versioned written notices (dismissal rules, personal-data consent, survey and last-period allowance, safety and insurance, trainee rules) and who confirmed which version (see section 11) | `trainees` | `ack_docs`, `ack_records` |
+| `privacy` | optional | Retention periods, due list, approved destruction with a register, legal holds, data-subject requests with the 10-day deadline, per-person export (see section 12) | `trainees` | `privacy_settings`, `legal_holds`, `purge_log`, `privacy_requests` |
 | `evidence` | optional | Evidence files for leave, attendance corrections, employment and dismissal cases; review inbox, audited viewing (see section 9) | `trainees` | `evidence_files`, `evidence_chunks` |
 | `allowance` | optional | Unit-period rates, training allowance, special allowance, payment list | `attendance` | |
 | `assessments` | optional | Assessment items, weights, scores | `trainees` | `assessments`, `scores` |
@@ -245,4 +246,22 @@ Documents the institution must give trainees in writing, and proof of who receiv
 - In the portal a trainee reads the text and confirms or answers the consent. The record holds the time, IP, browser and a SHA-256 hash of the exact text. A page left open while the text was edited is refused
 - For paper copies staff record the date and answer and can attach the signed scan (stored with `evidence`). The print pack prints every current document per trainee with signature lines
 - Course grid with per-document counts, CSV export, and a banner in the portal while anything is unconfirmed
+
+## 12. Retention, destruction and privacy requests (`privacy`)
+
+Nothing is deleted automatically. The screen lists what is due; an institution admin acting as privacy officer approves each destruction by typing 파기, and it runs at once.
+
+| Record class | Default | Minimum | Basis |
+|---|---|---|---|
+| Training records (roster, attendance, leave, counseling, scores, employment, evidence, acknowledgements, cases, lecture logs, applications, trainee accounts) | 5 years after the course ends | 5 years | 운영규정 제58조 |
+| Applicants who never enrolled | 12 months after the course starts | 1 month | 개인정보 보호법 제21조 |
+| Access and activity logs | 2 years | 1 year (2 when health data is processed) | 개인정보의 안전성 확보조치 기준 제8조 |
+| Account and permission change logs | 3 years | 3 years | 같은 기준 제5조③ |
+
+- Before a course is destroyed its head counts (trainees by status, employed, employed with insurance, files) are written to the destruction register, which keeps no personal data. The course row and training logs stay
+- Legal holds on a course or a trainee, and open dropout cases, block destruction
+- Backups made earlier still contain the data; rotate them on the same schedule
+- Data-subject requests (열람, 정정, 삭제, 처리정지) come from the trainee portal or are entered by staff. Each gets a due date 10 days after receipt (시행령 제41조④, 제43조, 제44조), shows on the dashboard, and closes with a result or a refusal with its legal basis. Deletion of records still inside the retention period can be refused (개인정보 보호법 제36조① 단서)
+- For an access request, "개인정보 내려받기" produces a JSON file with everything held about the trainee, including who viewed their record
+- Destruction is switched off on the public demo
 

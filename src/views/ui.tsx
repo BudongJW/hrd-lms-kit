@@ -29,6 +29,7 @@ const MSG: Record<string, string> = {
   mfa_reset: '2단계 인증이 초기화되었음. 다음 로그인 후 다시 설정 필요',
   uploaded: '제출되었음',
   more: '보완 요청 처리되었음',
+  purged: '파기되었음. 파기 대장에 기록됨',
 };
 
 const ERR: Record<string, string> = {
@@ -64,6 +65,9 @@ const ERR: Record<string, string> = {
   closed_case: '종결된 사건임',
   nochange: '변경된 내용이 없음',
   changed: '문서가 수정되었음. 새 판을 읽고 다시 확인 바람',
+  confirm: '확인 문구 칸에 파기를 입력해야 실행됨',
+  notdue: '보존 기간이 지나지 않았음',
+  hold: '파기 보류 대상이거나 진행 중인 중도탈락 사건이 있어 파기 불가',
 };
 
 export const Flash: FC<{ c: Ctx }> = ({ c }) => {
@@ -113,7 +117,7 @@ const Head: FC<{ c: Ctx; title: string }> = ({ c, title }) => {
           href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
         />
       ) : null}
-      <link rel="stylesheet" href="/assets/app.css?v=6" />
+      <link rel="stylesheet" href="/assets/app.css?v=7" />
       <style dangerouslySetInnerHTML={{ __html: brandCss(c) }} />
       <script src="/assets/app.js?v=2" defer></script>
       {c.get('demo') ? (
@@ -381,6 +385,9 @@ const TONE: Record<string, string> = {
   동의: 'g',
   미동의: 'r',
   미확인: 'y',
+  처리중: 'y',
+  완료: 'g',
+  거절: 'r',
   접수: 'n',
   서류합격: 'b',
   최종합격: 'g',

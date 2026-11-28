@@ -51,6 +51,7 @@ Open-source LMS template for the administrative side of government-funded vocati
 |  | Written notices and consent | Dismissal rules, personal-data consent, survey notice, safety and insurance; versioned, confirmed in the portal (time, IP, text hash) or on paper; printable signature pack |
 | Admin | Dashboard | Running courses, today's check-ins, dropout risk, approvals waiting |
 |  | Audit log | Logins, personal-data views, exports, settings changes |
+|  | Retention and privacy requests | Due list per record class, destruction approved by the privacy officer with a register, legal holds, access and correction requests with the 10-day deadline, per-person export |
 | Trainee portal | My attendance | Check-in and check-out, rate per unit period, expected allowance, leave request |
 
 ### Calculation rules (KDT defaults, editable in the admin screen)

@@ -182,7 +182,7 @@ admin.get('/certificate/:id', need('completion.write', 'completion'), async (c) 
         <head>
           <meta charset="utf-8" />
           <title>{`수료증 ${t.name}`}</title>
-          <link rel="stylesheet" href="/assets/app.css?v=6" />
+          <link rel="stylesheet" href="/assets/app.css?v=7" />
           <style dangerouslySetInnerHTML={{ __html: `:root{--brand:${/^#[0-9a-fA-F]{6}$/.test(b.primary) ? b.primary : '#1f4fbf'}}` }} />
           <script src="/assets/app.js?v=1" defer></script>
         </head>

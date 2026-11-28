@@ -417,3 +417,8 @@ details.doc-body .pre { margin-top: 8px; padding: 12px; background: var(--n-bg);
 .ack-line { display: flex; justify-content: space-between; margin-top: 8mm; }
 .box { display: inline-block; width: 14px; height: 14px; border: 1px solid #333; vertical-align: -2px; margin: 0 4px 0 10px; }
 @media print { .ack-page { break-after: page; } }
+
+/* ---------- Retention and destruction ---------- */
+.purge-form { display: flex; gap: 6px; align-items: center; }
+.purge-form input { width: 64px; min-height: 30px; padding: 4px 8px; }
+.portal-links { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }

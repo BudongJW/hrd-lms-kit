@@ -268,6 +268,11 @@ portal.get('/', async (c) => {
           )}
         </Card>
       ) : null}
+      <p class="portal-links small">
+        {mod(c, 'acks') ? <a href="/me/acks">고지 문서</a> : null}
+        {mod(c, 'evidence') ? <a href="/me/evidence">제출 서류</a> : null}
+        {mod(c, 'privacy') ? <a href="/me/privacy">개인정보 열람 및 정정 요구</a> : null}
+      </p>
     </Public>,
   );
 });
