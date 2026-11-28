@@ -25,6 +25,8 @@ const MSG: Record<string, string> = {
   checkin: '입실 처리되었음',
   checkout: '퇴실 처리되었음',
   applied_form: '지원서가 접수되었음',
+  mfa_off: '2단계 인증이 해제되었음',
+  mfa_reset: '2단계 인증이 초기화되었음. 다음 로그인 후 다시 설정 필요',
 };
 
 const ERR: Record<string, string> = {
@@ -36,6 +38,11 @@ const ERR: Record<string, string> = {
   locked: '로그인 실패 횟수 초과. 15분 후 다시 시도 바람',
   bot: '자동 입력 방지 확인에 실패함. 다시 시도 바람',
   api: '외부 기관 API 호출에 실패함. 키와 신청 범위를 확인 바람',
+  otp: '인증 번호가 올바르지 않음',
+  otp_expired: '인증 시간이 지났음. 다시 로그인 바람',
+  adminip: '허용되지 않은 위치에서 관리 화면 접속 불가. 관리자에게 문의 바람',
+  mfa_required: '기관 정책상 2단계 인증(OTP) 설정 후 관리 화면 이용 가능',
+  ipself: '현재 접속 IP가 관리 화면 허용 목록에 없어 저장하지 않았음',
   token: '설치 토큰이 올바르지 않음',
   notoken: '서버에 SETUP_TOKEN 이 설정되지 않았음',
   ip: '허용된 장소(IP)에서만 입퇴실 가능',
@@ -93,7 +100,7 @@ const Head: FC<{ c: Ctx; title: string }> = ({ c, title }) => {
           href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
         />
       ) : null}
-      <link rel="stylesheet" href="/assets/app.css?v=2" />
+      <link rel="stylesheet" href="/assets/app.css?v=3" />
       <style dangerouslySetInnerHTML={{ __html: brandCss(c) }} />
       <script src="/assets/app.js?v=2" defer></script>
       {c.get('demo') ? (
@@ -157,7 +164,10 @@ export const Public: FC<{ c: Ctx; title: string; children?: Child; wide?: boolea
             {mod(c, 'applicants') ? <a href="/apply">모집 과정</a> : null}
             {c.get('user') ? (
               c.get('user')!.role === 'trainee' ? (
-                <a href="/me">내 출결</a>
+                <>
+                  {mod(c, 'lectures') ? <a href="/me/lectures">영상 강의</a> : null}
+                  <a href="/me">내 출결</a>
+                </>
               ) : (
                 <a href="/admin">관리 화면</a>
               )

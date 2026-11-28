@@ -536,3 +536,30 @@ html { scroll-padding-top: 80px; }
   .ring-fg { stroke-dasharray: var(--v) 100; }
   .steps li { opacity: 1; transform: none; }
 }
+
+/* ---------- Mobile layout ---------- */
+h1, h2, h3 { text-wrap: balance; }
+@media (max-width: 900px) {
+  /* Phones keep their designed width and scroll sideways instead of being squeezed */
+  .devices {
+    justify-content: flex-start; gap: 16px; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scrollbar-width: none;
+    margin: 36px calc(-1 * clamp(16px, 4vw, 48px)) 0; padding: 8px max(16px, calc(50% - 105px)) 28px;
+  }
+  .devices::-webkit-scrollbar { display: none; }
+  .devices .phone, .devices .phone:nth-child(n) { --pw: 210px; display: block; margin-top: 0; scroll-snap-align: center; }
+}
+@media (max-width: 640px) {
+  .cta-band { margin: 0 16px 40px; padding: 44px 20px; }
+  .cta-band h2 { font-size: 24px; line-height: 1.35; }
+  .cta-band p { font-size: 15px; }
+  .cta-band .cta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 360px; margin: 28px auto 0; }
+  .cta-band .cta .lp-btn { width: 100%; height: 48px; padding: 0 16px; font-size: 15px; }
+  .hero .cta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 360px; margin: 28px auto 0; }
+  .hero .cta .lp-btn { width: 100%; height: 48px; padding: 0 12px; }
+}
+@media (max-width: 640px) {
+  .hero { padding-bottom: 8px; }
+  .features, .tour, .brand { padding-top: 56px; padding-bottom: 56px; }
+  .numbers { padding-top: 32px; padding-bottom: 32px; }
+}

@@ -135,7 +135,7 @@ admin.get('/attendance', need('attendance.write'), async (c) => {
                         <td>
                           <input name={`note_${t.id}`} value={a?.note ?? ''} maxlength={100} />
                         </td>
-                        <td class="small muted">{a ? ({ self: '본인 입퇴실', import: '자료 업로드', manual: '직접 입력' } as Record<string, string>)[a.source ?? 'manual'] : ''}</td>
+                        <td class="small muted">{a ? ({ self: '본인 입퇴실', import: '자료 업로드', manual: '직접 입력', video: '영상 강의' } as Record<string, string>)[a.source ?? 'manual'] : ''}</td>
                       </tr>
                     );
                   })}

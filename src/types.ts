@@ -48,6 +48,8 @@ export interface SessionUser {
   role: Role;
   session_id: string;
   active_tenant_id: number; // tenant in use (platform admins can switch)
+  session_created?: string; // sessions.created_at (UTC, SQLite format)
+  session_expires?: string; // sessions.expires_at (ISO)
 }
 
 export type AppEnv = {

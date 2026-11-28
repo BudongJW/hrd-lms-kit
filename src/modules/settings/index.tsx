@@ -2,7 +2,8 @@
 import { Hono } from 'hono';
 import { deleteCookie, setCookie } from 'hono/cookie';
 import { DEFAULT_BRAND, DEFAULT_MODULES, DEFAULT_POLICY, PERMS, POLICY_PRESETS, ROLE_LABEL, type Brand, type Modules, type Policy, type Role } from '../../config';
-import { hashPassword, iterations, passwordProblem } from '../../lib/auth';
+import { clientIp, hashPassword, iterations, passwordProblem } from '../../lib/auth';
+import { ipMatches, parseList, validEntry } from '../../lib/net';
 import { audit, go, need, tid } from '../../lib/ctx';
 import { PREVIEW_KEYS, previewCookieName } from '../../lib/tenant';
 import { float, int, isDate, isHex, str } from '../../lib/util';
@@ -94,6 +95,7 @@ admin.get('/users', need('user.admin'), async (c) => {
                     {u.id !== me.id ? (
                       <>
                         <Confirm action={`/admin/users/${u.id}/toggle`} label={u.active ? '사용 중지' : '사용 재개'} message={u.active ? '로그인이 차단됨.' : '로그인을 다시 허용함.'} />
+                        {u.role !== 'trainee' ? <Confirm action={`/admin/users/${u.id}/mfa-reset`} label="OTP 초기화" message="2단계 인증 설정을 지움. 사용자는 다음 로그인 후 다시 설정해야 함." /> : null}
                         <form method="post" action={`/admin/users/${u.id}/password`} class="inline">
                           <input name="password" type="password" placeholder="새 비밀번호" minlength={8} required class="w-s" autocomplete="new-password" />
                           <button class="btn ghost sm">재설정</button>
@@ -173,6 +175,14 @@ admin.post('/users/:id/toggle', need('user.admin'), async (c) => {
   ]);
   await audit(c, u.active ? 'user.disable' : 'user.enable', u.login_id);
   return go(c, '/admin/users', 'saved');
+});
+
+admin.post('/users/:id/mfa-reset', need('user.admin'), async (c) => {
+  const u = await targetUser(c);
+  if (!u || (u.role === 'super' && c.get('user')!.role !== 'super')) return go(c, '/admin/users', 'e:perm');
+  await c.env.DB.batch([c.env.DB.prepare('DELETE FROM user_mfa WHERE user_id = ?').bind(u.id), c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(u.id)]);
+  await audit(c, 'user.mfa.reset', u.login_id);
+  return go(c, '/admin/users', 'mfa_reset');
 });
 
 admin.post('/users/:id/password', need('user.admin'), async (c) => {
@@ -387,6 +397,18 @@ admin.get('/settings/policy', need('settings.admin'), (c) => {
             </Field>
           </div>
         </Card>
+        <Card title="접속 보안">
+          <div class="form-grid">
+            <Field label="관리 화면 허용 IP" hint="IP, 접두어, 범위(예: 203.0.113.0/24) 쉼표 구분. 비우면 제한 없음. 현재 접속 IP가 포함되어야 저장됨">
+              <input name="adminIps" maxlength={500} value={p.adminIps} placeholder={clientIp(c)} />
+            </Field>
+            {num('idleMinutes', '미사용 시 자동 로그아웃(분)', '직원 계정 기준. 5~720분')}
+            <label class="check field">
+              <input type="checkbox" name="mfaRequired" value="1" checked={p.mfaRequired} /> 직원 계정 2단계 인증(OTP) 필수
+            </label>
+          </div>
+          <p class="hint">개인정보의 안전성 확보조치 기준 제6조: 접속 권한 IP 제한, 외부 접속 시 추가 인증, 일정 시간 미사용 시 접속 차단</p>
+        </Card>
         <Card title="훈련장려금">
           <div class="form-grid">
             {num('minRate', '지급 최저 단위기간 출석률(%)', undefined, '0.1')}
@@ -471,7 +493,12 @@ admin.post('/settings/policy', need('settings.admin'), async (c) => {
     riskAbsentStreak: Math.round(n('riskAbsentStreak', 30)),
     holidays: [...new Set(holidays)].slice(0, 400),
     checkinIps: str(f.checkinIps, 500),
+    adminIps: parseList(str(f.adminIps, 500)).filter(validEntry).join(', '),
+    idleMinutes: Math.min(Math.max(Math.round(n('idleMinutes', 720)) || 30, 5), 720),
+    mfaRequired: f.mfaRequired === '1',
   };
+  // Never save a list that would lock out the person saving it
+  if (next.adminIps && !ipMatches(clientIp(c), next.adminIps)) return go(c, '/admin/settings/policy', 'e:ipself');
   await c.env.DB.prepare('UPDATE tenants SET policy = ? WHERE id = ?').bind(JSON.stringify(next), tid(c)).run();
   await audit(c, 'settings.policy', '', `장려금 ${next.dailyAllowance}/${next.monthlyCap}, 수당 ${next.extraDaily}/${next.extraCap}, 기준 ${next.minRate}%`);
   return go(c, '/admin/settings/policy', 'saved');

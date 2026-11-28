@@ -10,6 +10,7 @@ import { periodLabel, str, todayKST } from '../../lib/util';
 import type { AppEnv, Course, Ctx } from '../../types';
 import { Field, Public } from '../../views/ui';
 import { Landing } from '../../views/landing';
+import { MFA_TABLES, finishLogin, mfa } from './mfa';
 import { defineModule } from '../types';
 import { courseOptions, csvResponse, readUpload, safeBack } from '../../lib/http';
 import { ipAllowed, me } from '../../lib/portal';
@@ -114,9 +115,7 @@ web.post('/login', async (c) => {
     await audit(c, 'login.fail', loginId);
     return go(c, '/login', 'e:login');
   }
-  await createSession(c, u.id, u.tenant_id);
-  await db.prepare("INSERT INTO audit_logs (tenant_id, user_id, action, target, ip) VALUES (?, ?, 'login', ?, ?)").bind(u.tenant_id, u.id, loginId, clientIp(c)).run();
-  return c.redirect(u.role === 'trainee' ? '/me' : '/admin', 303);
+  return finishLogin(c, u, loginId);
 });
 
 web.post('/login/demo', async (c) => {
@@ -224,6 +223,13 @@ web.get('/account', async (c) => {
           <li>역할: {ROLE_LABEL[u.role]}</li>
           <li>소속: {c.get('tenant').brand.orgName}</li>
         </ul>
+        {u.role !== 'trainee' && !c.get('demo') ? (
+          <p>
+            <a class="btn ghost sm" href="/account/mfa">
+              2단계 인증(OTP) 설정
+            </a>
+          </p>
+        ) : null}
         <h3>비밀번호 변경</h3>
         {c.get('demo') ? (
           <p class="muted">데모 계정은 비밀번호를 사용하지 않음</p>
@@ -277,5 +283,9 @@ export default defineModule({
   label: '공개 화면',
   desc: '첫 화면, 체험 안내, 로그인, 최초 설치, 내 정보',
   core: true,
+  tables: MFA_TABLES,
+  tableNames: ['user_mfa', 'login_challenges'],
   web,
 });
+
+web.route('/', mfa);

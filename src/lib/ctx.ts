@@ -2,6 +2,7 @@
 import { PERMS, type ModuleKey, type Perm } from '../config';
 import type { AttRow, Course, Ctx, Trainee } from '../types';
 import { clientIp } from './auth';
+import { ipMatches } from './net';
 import { trainingDays, weekday, type DayOverride } from './rules';
 import { todayKST } from './util';
 import { getModule } from '../modules';
@@ -26,6 +27,14 @@ export async function adminGuard(c: Ctx, next: () => Promise<void>) {
   const u = c.get('user');
   if (!u) return c.redirect('/login');
   if (u.role === 'trainee') return c.redirect('/me');
+  const policy = c.get('tenant').policy;
+  // Admin screens only from allowed addresses (개인정보의 안전성 확보조치 기준 제6조①)
+  if (policy.adminIps && !ipMatches(clientIp(c), policy.adminIps)) return go(c, '/account', 'e:adminip');
+  // Two-step login required for staff: send them to set it up first
+  if (policy.mfaRequired && !c.get('demo')) {
+    const m = await c.env.DB.prepare('SELECT enabled_at FROM user_mfa WHERE user_id = ?').bind(u.id).first<{ enabled_at: string | null }>();
+    if (!m?.enabled_at) return go(c, '/account/mfa', 'e:mfa_required');
+  }
   await next();
 }
 

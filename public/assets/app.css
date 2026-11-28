@@ -326,3 +326,13 @@ dl.kv dd { margin: 0; }
   .big { font-size: 17px; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Video lecture player */
+.lecture h2 { margin: 4px 0 14px; }
+.lecture-player { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0b1220; border-radius: 8px; overflow: hidden; }
+.lecture-player video, .lecture-player iframe, .lecture-player #lecture-yt { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.lecture-status { margin: 14px 0 10px; }
+.lecture-status p { margin: 8px 0 0; font-size: 14px; }
+.lecture-bar { position: relative; height: 10px; border-radius: 6px; background: var(--n-bg); }
+.lecture-bar span { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--brand); transition: width 0.4s; }
+.lecture-bar i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); }

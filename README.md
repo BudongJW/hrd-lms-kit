@@ -38,6 +38,8 @@ Open-source LMS template for the administrative side of government-funded vocati
 |  | Attendance import | Bulk import of HRD-Net e-attendance CSV, disambiguation by birth date |
 |  | Leave requests | Trainee requests, approval marks the day as excused |
 |  | Manual entry ledger | Printable ledger of manually corrected attendance |
+|  | Video lectures | Lectures in the trainee portal; seconds actually played are checked on the server (no skipping ahead, rate cap, hidden-tab rule, one session, 8-hour daily cap) and a finished training day is recorded as attendance, with a per-heartbeat evidence log |
+| Administration | Deadline board | Start report, roster, attendance input requests, status changes, completion report, survey and employment entry deadlines per course, with D-day and completion records |
 | Allowances | Training allowance | Attendance rate per unit period, eligibility, training allowance and special allowance, payment list CSV |
 | Outcomes | Assessments | Assessment items and weights, score entry, weighted average |
 |  | Completion | Judgement by attendance rate and score, bulk status update, printable certificate with competencies and projects |
@@ -177,6 +179,7 @@ test/                unit tests
 - Pick features: [Modules](docs/05-modules.md)
 - Public-sector APIs: [Integrations](docs/06-integrations.md)
 - Security, search and crawlers: [Security](docs/07-security.md)
+- Next work and out-of-scope items: [Roadmap](docs/10-roadmap.md)
 - Server size, retention and hosting rules: [Server requirements](docs/08-server-requirements.md)
 - Design rules and review checklist: [Design](docs/09-design.md)
 
@@ -207,11 +210,12 @@ Each feature is a self-contained module (`src/modules/<key>/`) that brings its o
 - Per institution: switch optional modules on or off in Admin, 기능 사용 설정
 - Reuse elsewhere: `src/lib/rules.ts` (attendance and allowance rules) and `public/assets/tour.js` have no dependencies
 
-Core: site, dashboard, courses, trainees, attendance, portal, settings, seo. Optional: applicants, counseling, leaves, allowance, assessments, completion, employment, logs, notices, selfCheckin, integrations, intro, protect. Details in [docs/05-modules.md](docs/05-modules.md).
+Core: site, dashboard, courses, trainees, attendance, portal, settings, seo. Optional: deadlines, applicants, counseling, leaves, allowance, assessments, completion, employment, logs, notices, selfCheckin, lectures, integrations, intro, protect, download. Details in [docs/05-modules.md](docs/05-modules.md).
 
 ## 10. Security, search and crawlers
 
 - Security headers (CSP, HSTS, frame and permission limits), `__Host-` session cookie, CSRF check, per-account and per-IP login lockout, per-IP rate limits, 4 MB request limit
+- Staff two-step login (TOTP with recovery codes, can be required per institution), admin IP allow list, idle logout
 - Optional Cloudflare Turnstile on the login and application forms
 - Public pages carry title, description, canonical, Open Graph and JSON-LD tags; `/robots.txt` and `/sitemap.xml` are generated. Institution deployments stay out of search
 - AI crawlers are refused in `robots.txt`, by `noai` and TDM reservation signals, and with a 403 from the Worker

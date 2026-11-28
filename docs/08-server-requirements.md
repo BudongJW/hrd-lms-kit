@@ -66,7 +66,7 @@ Plan for 5 years of history plus the current year, then delete (개인정보 보
 | Article | Requirement | In the kit |
 |---|---|---|
 | 제5조 | One account per person; lock after repeated login failures; keep permission-change records 3 years | One account per person; lockout after 5 failures per account and 30 per IP |
-| 제6조 | Restrict access by IP; staff connecting from outside need a certificate, token or OTP; idle sessions time out | Self check-in IP limits. **Not yet:** staff OTP, admin IP allowlist, idle timeout (12-hour sessions) |
+| 제6조 | Restrict access by IP; staff connecting from outside need a certificate, token or OTP; idle sessions time out | Admin IP allow list (exact, prefix, CIDR), staff TOTP with recovery codes (can be required per institution), idle logout after 30 minutes by default (12-hour maximum) |
 | 제7조 | Passwords stored as one-way hashes; encryption in transit | PBKDF2-SHA256; HTTPS through Caddy or Cloudflare |
 | 제8조 | Access logs kept 1 year, or 2 years with 50,000+ people or sensitive data | Audit log in the database. Keep 2 years: medical certificates used as leave evidence are health data |
 | 제11조 | Backup and disaster recovery for large organisations | Nightly backups (self-hosted), Time Travel (Cloudflare) |

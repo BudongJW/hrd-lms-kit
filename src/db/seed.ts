@@ -9,6 +9,7 @@ import { DEFAULT_BRAND, DEFAULT_MODULES, DEFAULT_POLICY, type Brand, type Policy
 import { addDays, trainingDays, weekday } from '../lib/rules';
 import { todayKST } from '../lib/util';
 import { hasTable, INSTALLED_TABLES } from '../modules';
+import { emptyBitmap, encodeBitmap, markRange, percent } from '../modules/lectures/progress';
 
 export const DEMO_ACCOUNTS = [
   { login_id: 'demo-admin', label: '기관 관리자', org: '한빛디지털훈련원', desc: '전체 메뉴, 화이트라벨, 권한 설정' },
@@ -351,6 +352,65 @@ export async function seedDemo(db: D1Database): Promise<void> {
       ['id', 'tenant_id', 'course_id', 'user_id', 'name', 'birth', 'phone', 'email', 'status', 'enrolled_at', 'dropped_at', 'drop_reason', 'allowance_excluded', 'memo', 'outcome_excluded', 'cert_competency', 'cert_project'],
       traineeRows,
     ),
+  );
+  /* Video lectures (course 1): the two latest weekdays are online lecture days, the next one opens tomorrow */
+  if (hasTable('lectures')) {
+    const back = (d: string) => {
+      let x = d;
+      while (weekday(x) === 0 || weekday(x) === 6) x = addDays(x, -1);
+      return x;
+    };
+    const day0 = back(today);
+    const day1 = back(addDays(day0, -1));
+    let next = addDays(today, 1);
+    while (weekday(next) === 0 || weekday(next) === 6) next = addDays(next, 1);
+    const lecs = [
+      { id: 1, title: 'HTTP와 REST API 기초', src: '/assets/media/lecture-http.mp4', dur: 120, day: day1, desc: '1교시 온라인 강의. 시청 후 학습 질문은 강사에게 메신저로 제출' },
+      { id: 2, title: '데이터베이스 설계와 SQL', src: '/assets/media/lecture-sql.mp4', dur: 150, day: day0, desc: '실습 과제는 강의 마지막 슬라이드 안내에 따라 제출' },
+      { id: 3, title: '클라우드 배포 실습 안내', src: '/assets/media/lecture-deploy.mp4', dur: 120, day: next, desc: null },
+    ];
+    const lecRows = lecs.map((l) => [l.id, 1, 1, l.title, 'file', l.src, l.dur, l.day, l.day, addDays(l.day, 6), addDays(l.day, 13), 90, 1, 0, l.desc, l.id]);
+    const active = traineeRows.filter((r) => r[2] === 1 && r[8] === '수강중').map((r) => ({ id: r[0] as number, demo: r[3] === 5 }));
+    const progRows: unknown[][] = [];
+    const logRows2: unknown[][] = [];
+    const videoAtt: unknown[][] = [];
+    for (const l of lecs.slice(0, 2)) {
+      for (const t of active) {
+        const roll = R();
+        // demo trainee: lecture 1 finished, lecture 2 untouched so the portal tour can play it
+        const share = t.demo ? (l.id === 1 ? 1 : 0) : l.id === 1 ? (roll < 0.85 ? 1 : 0.2 + R() * 0.6) : roll < 0.35 ? 1 : roll < 0.7 ? 0.15 + R() * 0.6 : 0;
+        if (!share) continue;
+        const watched = Math.floor(l.dur * share);
+        const bits = emptyBitmap(l.dur);
+        markRange(bits, 0, watched);
+        const done = share === 1;
+        const startEpoch = Math.floor(Date.parse(`${l.day}T${String(9 + Math.floor(R() * 8)).padStart(2, '0')}:${String(Math.floor(R() * 60)).padStart(2, '0')}:00+09:00`) / 1000);
+        progRows.push([l.id, t.id, encodeBitmap(bits), watched, percent(watched, l.dur), watched, startEpoch + watched, `${l.day} 00:00:00`, done ? new Date((startEpoch + watched) * 1000).toISOString() : null, done ? '출석' : null, '10.0.0.' + (10 + (t.id % 200))]);
+        logRows2.push([l.id, t.id, startEpoch, 0, 0, 0, null, 0, 'start', '10.0.0.' + (10 + (t.id % 200))]);
+        for (let s = 0; s < watched; s += 15) logRows2.push([l.id, t.id, startEpoch + Math.min(s + 15, watched), s, Math.min(s + 15, watched), Math.min(15, watched - s), 1, 0, null, '10.0.0.' + (10 + (t.id % 200))]);
+        if (done) videoAtt.push([1, t.id, l.day, '출석', null, null, '영상 강의 이수', 'video']);
+      }
+    }
+    // Online days have no classroom record; attendance comes from the lectures
+    const onlineDays = new Set([day0, day1]);
+    for (let i = attRows.length - 1; i >= 0; i--) if (attRows[i][0] === 1 && onlineDays.has(attRows[i][2] as string)) attRows.splice(i, 1);
+    attRows.push(...videoAtt);
+    stmts.push(
+      ...inserts(db, 'lectures', ['id', 'tenant_id', 'course_id', 'title', 'source_type', 'source', 'duration_sec', 'train_date', 'open_at', 'close_at', 'late_until', 'required_pct', 'max_rate', 'count_hidden', 'description', 'sort'], lecRows),
+      ...inserts(db, 'lecture_progress', ['lecture_id', 'trainee_id', 'bitmap', 'watched_sec', 'pct', 'last_pos', 'last_beat_at', 'started_at', 'completed_at', 'completed_status', 'ip'], progRows),
+      ...inserts(db, 'lecture_logs', ['lecture_id', 'trainee_id', 'at', 'from_sec', 'to_sec', 'credited', 'rate', 'hidden', 'note', 'ip'], logRows2),
+    );
+  }
+  // Deadline board: reports already filed for the running and finished courses
+  stmts.push(
+    ...inserts(db, 'deadline_done', ['tenant_id', 'key', 'done_at', 'done_by'], [
+      [1, 'start:1', `${addDays(aStart, -3)} 10:00:00`, '박운영'],
+      [1, 'roster:1', `${addDays(aStart, 2)} 15:00:00`, '박운영'],
+      [1, 'start:2', `${addDays(bStart, -4)} 11:00:00`, '김행정'],
+      [1, 'roster:2', `${addDays(bStart, 3)} 16:00:00`, '김행정'],
+      [2, 'start:4', `${addDays(dStart, -2)} 09:30:00`, '정캠퍼스'],
+      [2, 'roster:4', `${addDays(dStart, 4)} 14:00:00`, '정캠퍼스'],
+    ]),
   );
   stmts.push(...inserts(db, 'attendance', ['course_id', 'trainee_id', 'date', 'status', 'check_in', 'check_out', 'note', 'source'], attRows));
   stmts.push(...inserts(db, 'course_days', ['course_id', 'date', 'is_holiday', 'subject', 'instructor', 'note'], dayRows));

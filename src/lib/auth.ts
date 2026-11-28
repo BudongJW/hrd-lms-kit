@@ -86,7 +86,7 @@ export async function loadSession(c: Ctx): Promise<SessionUser | null> {
   const sid = getCookie(c, cookieName(c));
   if (!sid || !/^[0-9a-f]{64}$/.test(sid)) return null;
   const row = await c.env.DB.prepare(
-    `SELECT s.id AS session_id, s.tenant_id AS active_tenant_id, s.expires_at,
+    `SELECT s.id AS session_id, s.tenant_id AS active_tenant_id, s.expires_at, s.created_at AS session_created,
             u.id, u.tenant_id, u.login_id, u.name, u.role, u.active
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.id = ?`,
@@ -96,6 +96,7 @@ export async function loadSession(c: Ctx): Promise<SessionUser | null> {
       session_id: string;
       active_tenant_id: number;
       expires_at: string;
+      session_created: string;
       id: number;
       tenant_id: number;
       login_id: string;
@@ -112,6 +113,8 @@ export async function loadSession(c: Ctx): Promise<SessionUser | null> {
     role: row.role,
     session_id: row.session_id,
     active_tenant_id: row.role === 'super' ? row.active_tenant_id : row.tenant_id,
+    session_created: row.session_created,
+    session_expires: row.expires_at,
   };
 }
 

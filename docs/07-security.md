@@ -10,6 +10,9 @@ What the kit does out of the box, what you can switch on, and what it cannot do.
 | Sessions | Random 256-bit id in D1, HttpOnly, SameSite=Lax, 12 hours. Over HTTPS the cookie is `__Host-lms_sid` (Secure, path `/`, no Domain) | `src/lib/auth.ts` |
 | CSRF | Origin check on every POST (Hono `csrf()`) | `src/index.tsx` |
 | Brute force | 5 failures per account in 15 minutes, 30 failures per IP in 15 minutes, then locked | `src/modules/site` |
+| Two-step login | Staff TOTP (authenticator apps), 8 one-time recovery codes stored hashed, replay blocked, 5 tries per 5-minute challenge. Policy screen can require it for every staff account; admins can reset a user | `src/modules/site/mfa.tsx`, `src/lib/totp.ts` |
+| Admin IP allow list | Exact addresses, prefixes or IPv4 CIDR ranges. A list that would lock out the person saving it is refused | `src/lib/net.ts`, policy screen |
+| Idle logout | Staff sessions end after 30 idle minutes (5 to 720, policy screen); trainees after 180; never longer than 12 hours | `src/index.tsx` |
 | Rate limits | Per IP: 60 login, setup, apply and tour posts per minute; 300 other posts per minute (Workers rate limiting) | `wrangler.jsonc`, `src/index.tsx` |
 | Request size | Bodies over 4 MB are rejected; CSV uploads over 2 MB are ignored | `src/index.tsx`, `src/lib/http.ts` |
 | Headers | CSP (`script-src 'self'`), HSTS 2 years, `X-Frame-Options: DENY`, `frame-ancestors 'none'`, COOP and CORP same-origin, Permissions-Policy denying camera, microphone, location, payment and USB, `nosniff`, same-origin referrer | `src/index.tsx`, `public/_headers` |

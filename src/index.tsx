@@ -37,6 +37,8 @@ app.use('*', botGuard);
 
 /* 2. Security headers */
 const TURNSTILE = 'https://challenges.cloudflare.com';
+// YouTube player for the video lecture module (iframe API script and the privacy-enhanced embed)
+const YOUTUBE = ['https://www.youtube.com', 'https://www.youtube-nocookie.com'];
 app.use(
   '*',
   secureHeaders({
@@ -63,8 +65,9 @@ app.use(
       styleSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net'],
       fontSrc: ["'self'", 'https://cdn.jsdelivr.net', 'data:'],
       imgSrc: ["'self'", 'https:', 'data:'],
-      scriptSrc: ["'self'", TURNSTILE],
-      frameSrc: [TURNSTILE],
+      scriptSrc: ["'self'", TURNSTILE, YOUTUBE[0]],
+      frameSrc: [TURNSTILE, ...YOUTUBE],
+      mediaSrc: ["'self'", 'https:', 'blob:'],
       connectSrc: ["'self'"],
       formAction: ["'self'"],
       frameAncestors: ["'none'"],
@@ -84,6 +87,8 @@ app.use('*', async (c, next) => {
 /* 4. Request size and rate limits for form posts (bindings are optional, see wrangler.jsonc) */
 app.use('*', async (c, next) => {
   if (c.req.method !== 'POST') return next();
+  // Lecture heartbeats are paced per viewing session on the server, so a classroom behind one address is not throttled
+  if (/^\/me\/lectures\/\d+\/(beat|start)$/.test(c.req.path)) return next();
   const ip = clientIp(c) || 'unknown';
   const auth = /^\/(login|setup|apply|tour)(\/|$)/.test(c.req.path);
   const limiter = auth ? c.env.RL_AUTH : c.env.RL_WRITE;
@@ -126,6 +131,16 @@ app.use('*', async (c, next) => {
   }
   c.set('tenant', tenant);
   c.set('previewing', previewing);
+
+  // Idle logout (개인정보의 안전성 확보조치 기준 제6조④): the session end slides with activity,
+  // never past 12 hours from sign-in. Written at most once a minute per session.
+  if (user?.session_created && user.session_expires) {
+    const idleMin = user.role === 'trainee' ? 180 : Math.min(Math.max(tenant.policy.idleMinutes || 30, 5), 720);
+    const created = Date.parse(user.session_created.replace(' ', 'T') + 'Z');
+    const deadline = Math.min(created + 12 * 3600 * 1000, Date.now() + idleMin * 60 * 1000);
+    if (Math.abs(deadline - Date.parse(user.session_expires)) > 60 * 1000)
+      await db.prepare('UPDATE sessions SET expires_at = ? WHERE id = ?').bind(new Date(deadline).toISOString(), user.session_id).run();
+  }
 
   if (user?.role === 'super') {
     const { results } = await db.prepare('SELECT id, name FROM tenants WHERE active = 1 ORDER BY id').all<{ id: number; name: string }>();

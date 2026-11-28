@@ -49,6 +49,8 @@ The registry then:
 | `logs` | optional | Daily training log and missing-day check | `courses` | `training_logs` |
 | `notices` | optional | Notices for the institution or a course | | `notices` |
 | `selfCheckin` | optional | Check-in and check-out buttons in the trainee portal | `attendance` | |
+| `lectures` | optional | Video lectures in the trainee portal; viewing progress checked on the server and credited as internal attendance (see section 8) | `attendance` | `lectures`, `lecture_progress`, `lecture_logs` |
+| `deadlines` | optional | Administrative deadline board: start report, roster, attendance input requests, status changes, completion report, survey, employment entry | | `deadline_done` |
 | `integrations` | optional | Public-sector APIs: holidays, Work24 courses and jobs, business status, Q-Net exams, HRD-Net attendance check | `courses`, `attendance` | `api_cache`, `biz_checks` |
 | `intro` | optional | Service intro deck at `/intro` and the PDF download | | |
 | `protect` | optional | Blocks right-click, drag and developer-tool shortcuts on every page (deterrent) | | |
@@ -152,3 +154,25 @@ npm run intro:pdf     # in another: rebuilds the PDF, the share image and the to
 ```
 
 The script finds Chrome or Edge automatically (set `CHROME` otherwise) and sends a normal browser User-Agent, because the app refuses headless clients.
+
+## 8. Video lecture attendance (`lectures`)
+
+Internal attendance for the institution's own online lectures. It does not report to HRD-Net or EMON and is not remote-training certification.
+
+| Rule | Default | Where |
+|---|---|---|
+| Lesson complete | Unique watched seconds reach the required percentage (90%) | per lecture |
+| Recognition window | 출석 from the open date to the close date; 지각 until the late date; afterwards no credit | per lecture |
+| Day status | 출석 when every lecture of that training day is complete inside the window (지각 if any was late). Records entered by staff are never overwritten | automatic |
+| Playback rate | 1x earns credit; up to 1.25x, 1.5x or 2x if set | per lecture |
+| Hidden tab | Earns nothing and pauses playback (can be allowed) | per lecture |
+| Real time | Credit per heartbeat is limited to elapsed wall time times the allowed rate, plus 3 s | server |
+| Daily cap | 8 hours of credited viewing per trainee per day | server |
+| Sessions | One active playback per trainee and lecture; a new start stops the old one | server |
+| Evidence | Every 15-second heartbeat: range, credited seconds, rate, hidden flag, IP; browser at start. CSV export per lecture | admin |
+
+- Video sources: MP4 or WebM URLs (R2, Cloudflare Stream downloads, an institution web server, or files under `public/assets`) or YouTube. YouTube's terms do not allow blocking player functions, so seeking and speed are not blocked there; only seconds actually played count
+- After the window closes, staff can record 결석 for trainees who did not finish ("인정 기간 종료 미이수자 결석 처리")
+- Rules come from 국민내일배움카드 운영규정 제19조③, 사업주 직업능력개발훈련 지원규정 제11조 (1일 8시간) and common university e-class practice (90%, one-week late window). Institutions set their own values per lecture
+- Demo videos: `tools/video/make_demo_lectures.py` renders the three sample lectures in `public/assets/media`
+

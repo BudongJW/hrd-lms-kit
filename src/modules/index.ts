@@ -31,6 +31,8 @@ import intro from './intro';
 import seo from './seo';
 import protect from './protect';
 import download from './download';
+import lectures from './lectures';
+import deadlines from './deadlines';
 
 const ALL_MODULES: ModuleDef[] = [
   // Core (always on)
@@ -43,6 +45,7 @@ const ALL_MODULES: ModuleDef[] = [
   settings,
   seo,
   // Optional
+  deadlines,
   applicants,
   counseling,
   leaves,
@@ -53,6 +56,7 @@ const ALL_MODULES: ModuleDef[] = [
   logs,
   notices,
   selfCheckin,
+  lectures,
   integrations,
   intro,
   protect,

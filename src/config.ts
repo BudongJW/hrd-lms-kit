@@ -78,6 +78,9 @@ export interface Policy {
   dropPeriodRate: number; // mandatory dismissal: absences of N% or more within a unit period
   holidays: string[]; // holidays (YYYY-MM-DD)
   checkinIps: string; // allowed IP prefixes for self check-in (comma separated, empty = any)
+  adminIps: string; // allowed addresses for the admin screens (exact, prefix or IPv4 CIDR; empty = any)
+  mfaRequired: boolean; // every staff account must use two-step login (OTP)
+  idleMinutes: number; // staff sessions end after this many idle minutes
 }
 
 /**
@@ -112,6 +115,9 @@ export const DEFAULT_POLICY: Policy = {
   dropPeriodRate: 50,
   holidays: [],
   checkinIps: '',
+  adminIps: '',
+  mfaRequired: false,
+  idleMinutes: 30,
 };
 
 /**

@@ -1,6 +1,7 @@
 /** Trainee portal helpers shared by the portal, leave and self check-in modules */
 import type { Ctx, Trainee } from '../types';
 import { clientIp } from './auth';
+import { ipMatches } from './net';
 
 /** The trainee record linked to the signed-in portal account */
 export async function me(c: Ctx): Promise<Trainee | null> {
@@ -9,8 +10,5 @@ export async function me(c: Ctx): Promise<Trainee | null> {
 
 /** Check the request IP against the tenant's allowed check-in prefixes */
 export function ipAllowed(c: Ctx): boolean {
-  const list = c.get('tenant').policy.checkinIps.split(',').map((s) => s.trim()).filter(Boolean);
-  if (!list.length) return true;
-  const ip = clientIp(c);
-  return list.some((p) => ip === p || ip.startsWith(p));
+  return ipMatches(clientIp(c), c.get('tenant').policy.checkinIps);
 }
