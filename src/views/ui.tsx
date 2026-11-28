@@ -142,7 +142,7 @@ const Footer: FC<{ c: Ctx }> = ({ c }) => {
 const DemoBar: FC<{ c: Ctx }> = ({ c }) =>
   c.get('demo') ? (
     <div class="demobar">
-      데모 환경: 가상 자료이며 매일 04시(KST) 초기화됨.
+      데모 환경입니다.
       {c.get('previewing') ? ' 화이트라벨 미리보기 적용 중.' : ''}
     </div>
   ) : null;
