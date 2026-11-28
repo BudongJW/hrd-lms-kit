@@ -152,7 +152,7 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
         <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=2" />
         {protect ? <script src={PROTECT_SCRIPT} defer></script> : null}
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-        <link rel="stylesheet" href="/assets/landing.css?v=7" />
+        <link rel="stylesheet" href="/assets/landing.css?v=8" />
         <script src="/assets/js-flag.js"></script>
         <script src="/assets/landing.js?v=3" defer></script>
       </head>
@@ -212,7 +212,7 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
               <ScreenPortal />
             </Phone>
             <span class="float-tag t1">
-              <Icon name="check" /> 수료 기준 80% 자동 판정
+              <Icon name="check" /> 수료 자동 판정
             </span>
             <span class="float-tag t2">
               <Icon name="coin" /> 훈련장려금 자동 산정
@@ -250,24 +250,27 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
           </div>
         </section>
 
-        {/* Numbers */}
-        <section class="numbers">
-          {[
-            ['49', '건', '반영 행정 요건'],
-            ['3', '종', '역할별 체험 안내'],
-            ['0', '원', '기본 운영비'],
-            ['4', '종', '설치 방식'],
-          ].map(([n, u, l]) => (
-            <div class="num reveal">
-              <strong>
-                <span class="count" data-to={n}>
-                  0
+        {/* Training lifecycle flow */}
+        <section class="flow" aria-label="훈련 행정 흐름">
+          <div class="flow-track reveal" role="list">
+            <span class="flow-line" aria-hidden="true">
+              <i></i>
+            </span>
+            {[
+              ['users', '모집'],
+              ['clock', '출결'],
+              ['coin', '장려금'],
+              ['award', '수료'],
+              ['briefcase', '취업'],
+            ].map(([ic, t], i) => (
+              <div class="flow-step" role="listitem" style={`--i:${i}`}>
+                <span class="flow-ico">
+                  <Icon name={ic} />
                 </span>
-                {u}
-              </strong>
-              <span>{l}</span>
-            </div>
-          ))}
+                <span>{t}</span>
+              </div>
+            ))}
+          </div>
         </section>
 
         {/* Tutorials */}
