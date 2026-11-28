@@ -20,6 +20,7 @@ const LAST_UPDATED = '2026-11-28';
 const PUBLIC_PAGES = [
   { path: '/', priority: '1.0', freq: 'weekly' },
   { path: '/intro', priority: '0.8', freq: 'monthly' },
+  { path: '/download', priority: '0.7', freq: 'monthly' },
   { path: '/assets/download/hrd-lms-kit-intro.pdf', priority: '0.5', freq: 'monthly' },
 ];
 

@@ -42,7 +42,7 @@ export const SeoMeta: FC<{ site: SiteInfo; path: string; title: string; descript
   home,
 }) => {
   const url = `${site.url}${path}`;
-  const image = `${site.url}/assets/img/og.png`;
+  const image = `${site.url}/assets/img/og.png?v=2`;
   return (
     <>
       <meta name="description" content={description} />

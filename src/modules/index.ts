@@ -30,8 +30,9 @@ import integrations from './integrations';
 import intro from './intro';
 import seo from './seo';
 import protect from './protect';
+import download from './download';
 
-export const MODULE_LIST: ModuleDef[] = [
+const ALL_MODULES: ModuleDef[] = [
   // Core (always on)
   site,
   dashboard,
@@ -55,7 +56,34 @@ export const MODULE_LIST: ModuleDef[] = [
   integrations,
   intro,
   protect,
+  download,
 ];
+
+/**
+ * Optional selection without editing this file: a comma list of optional module keys in
+ * globalThis.HRD_MODULES. The Docker and Node server set it from the MODULES variable; a Cloudflare
+ * build can set it with "define" in wrangler.jsonc. Core modules and dependencies are added automatically.
+ * Empty or unset means every module listed above.
+ */
+function select(all: ModuleDef[]): ModuleDef[] {
+  const raw = ((globalThis as { HRD_MODULES?: string }).HRD_MODULES ?? '').trim();
+  if (!raw || raw === 'all') return all;
+  const byKey = new Map(all.map((m) => [m.key, m]));
+  const keep = new Set(all.filter((m) => m.core).map((m) => m.key));
+  const add = (k: string) => {
+    const m = byKey.get(k);
+    if (!m || keep.has(k)) return;
+    keep.add(k);
+    for (const d of m.requires ?? []) add(d);
+  };
+  for (const k of raw.split(/[\s,]+/)) add(k);
+  return all.filter((m) => keep.has(m.key));
+}
+
+export const MODULE_LIST: ModuleDef[] = select(ALL_MODULES);
+
+/** Every module in this source tree, selected or not (used by the package builder) */
+export const AVAILABLE_MODULES: readonly ModuleDef[] = ALL_MODULES;
 
 const BY_KEY = new Map(MODULE_LIST.map((m) => [m.key, m]));
 

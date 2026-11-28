@@ -33,7 +33,7 @@ const Ring: FC<{ v: number; label?: string }> = ({ v, label }) => (
 const ScreenDashboard = () => (
   <div class="scr">
     <div class="scr-top">
-      <img src="/assets/img/logo.svg" alt="" />
+      <img src="/assets/img/logo.svg?v=2" alt="" />
       <b>운영 현황</b>
     </div>
     <div class="tiles">
@@ -148,17 +148,18 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>HRD 키트 | KDT, AI 캠퍼스 훈련행정 LMS</title>
         <SeoMeta site={site} path="/" title="HRD 키트 | KDT, AI 캠퍼스 훈련행정 LMS" description={SITE_DESC} home />
-        <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml" />
-        <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+        <link rel="icon" href="/assets/img/logo.svg?v=2" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=2" />
         {protect ? <script src={PROTECT_SCRIPT} defer></script> : null}
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-        <link rel="stylesheet" href="/assets/landing.css?v=3" />
-        <script src="/assets/landing.js?v=2" defer></script>
+        <link rel="stylesheet" href="/assets/landing.css?v=5" />
+        <script src="/assets/js-flag.js"></script>
+        <script src="/assets/landing.js?v=3" defer></script>
       </head>
       <body class="lp">
         <header class="lp-head">
           <a href="/" class="lp-brand">
-            <img src="/assets/img/logo.svg" alt="" width="32" height="32" />
+            <img src="/assets/img/logo.svg?v=2" alt="" width="32" height="32" />
             <span>HRD 키트</span>
           </a>
           <nav>
@@ -166,6 +167,7 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
             <a href="#tour">체험</a>
             <a href="#brand">화이트라벨</a>
             <a href="/intro">소개 자료</a>
+            <a href="/download">설치</a>
             <a href={PRODUCT.repo} rel="noopener">
               GitHub
             </a>
@@ -182,11 +184,11 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
           <div class="hero-text reveal">
             <span class="eyebrow">오픈소스 훈련행정 LMS</span>
             <h1>
-              훈련행정의 기준이 되는
+              출결을 입력하면
               <br />
-              <em>HRD 키트</em>
+              장려금과 수료 판정이 바로 나옵니다
             </h1>
-            <p>출결부터 장려금, 수료, 취업까지 한 곳에서</p>
+            <p>KDT, AI 캠퍼스, 내일배움카드 과정의 출결, 장려금, 수료, 취업 행정을 한 곳에서</p>
             <div class="cta">
               <a href="#tour" class="lp-btn">
                 체험하기
@@ -220,8 +222,7 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
 
         {/* Features */}
         <section class="features" id="features">
-          <p class="kicker reveal">Service Features</p>
-          <h2 class="reveal">HRD 키트의 주요 기능을 확인해 보세요!</h2>
+          <h2 class="reveal">주요 기능</h2>
           <div class="feat-stage">
             <div class="feat-phones">
               <Phone cls="tilt-l reveal">
@@ -271,7 +272,6 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
 
         {/* Tutorials */}
         <section class="tour" id="tour">
-          <p class="kicker reveal">Try it</p>
           <h2 class="reveal">직접 따라 해 보세요</h2>
           <p class="sub reveal">역할을 고르면 화면 위에서 하나씩 안내해 드려요</p>
           <div class="role-grid">
@@ -291,7 +291,7 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
                   ))}
                 </ol>
                 <button class="lp-btn block" disabled={!demo}>
-                  체험 시작 <span class="arrow" aria-hidden="true"></span>
+                  체험 시작
                 </button>
               </form>
             ))}
@@ -310,7 +310,6 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
 
         {/* White-label */}
         <section class="brand" id="brand">
-          <p class="kicker reveal">White-label</p>
           <h2 class="reveal">기관마다 다른 모습으로</h2>
           <p class="sub reveal">같은 LMS를 기관별 도메인, 로고, 화면 구성, 용어로 운영해요</p>
           <WhiteLabelShowcase />

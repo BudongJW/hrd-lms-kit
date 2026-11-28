@@ -1,6 +1,6 @@
 /** Public site: landing page, guided tours, login, first-run setup, account */
 import { Hono } from 'hono';
-import { DEFAULT_BRAND, DEFAULT_MODULES, DEFAULT_POLICY, ROLE_LABEL } from '../../config';
+import { DEFAULT_BRAND, DEFAULT_MODULES, DEFAULT_POLICY, POLICY_PRESETS, ROLE_LABEL } from '../../config';
 import { DEMO_ACCOUNTS } from '../../db/seed';
 import { clientIp, createSession, destroySession, hashPassword, iterations, passwordProblem, verifyPassword } from '../../lib/auth';
 import { audit, go, mod } from '../../lib/ctx';
@@ -196,7 +196,7 @@ web.post('/setup', async (c) => {
   const brand = { ...DEFAULT_BRAND, orgName: org, shortName: org.slice(0, 2), certIssuer: `${org}장` };
   const t = await db
     .prepare('INSERT INTO tenants (slug, name, brand, policy, modules) VALUES (?, ?, ?, ?, ?) RETURNING id')
-    .bind('main', org, JSON.stringify(brand), JSON.stringify(DEFAULT_POLICY), JSON.stringify(DEFAULT_MODULES))
+    .bind('main', org, JSON.stringify(brand), JSON.stringify({ ...DEFAULT_POLICY, ...(POLICY_PRESETS.find((p) => p.key === c.env.POLICY_PRESET)?.values ?? {}) }), JSON.stringify(DEFAULT_MODULES))
     .first<{ id: number }>();
   const hash = await hashPassword(pw, iterations(c));
   const u = await db

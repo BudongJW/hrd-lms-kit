@@ -1,0 +1,50 @@
+# HRD LMS Kit on Docker
+#   Start:              docker compose up -d
+#   With HTTPS:         set DOMAIN in .env, then docker compose --profile https up -d
+#   Update:             docker compose pull && docker compose up -d
+#   Logs:               docker compose logs -f app
+#   Backup now:         docker compose exec app node server.mjs backup
+name: hrd-lms
+
+services:
+  app:
+    image: ${IMAGE:-ghcr.io/budongjw/hrd-lms-kit:latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_PATH: /data/hrd-lms.sqlite
+      BACKUP_DIR: /data/backups
+    volumes:
+      # Database and nightly backups. The folder must be writable by uid 1000 (the installer sets this)
+      - ./data:/data
+    ports:
+      - "${BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  caddy:
+    image: caddy:2
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:

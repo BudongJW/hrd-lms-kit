@@ -1,0 +1,99 @@
+# Tests every push. On main and on version tags, publishes the Docker image to GHCR.
+# On version tags (v1.2.3), also attaches the Node.js server zip used by install.ps1 to a GitHub release.
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:node
+      - name: Smoke test the self-hosted server
+        run: |
+          DB_PATH=/tmp/smoke/hrd.sqlite PORT=18080 SETUP_TOKEN=smoketest123456789 node --disable-warning=ExperimentalWarning dist/server.mjs &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:18080/health && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -A 'Mozilla/5.0 Chrome/131' http://127.0.0.1:18080/setup)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -A 'GPTBot/1.0' http://127.0.0.1:18080/)" = "403"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server
+          path: dist/server.mjs
+
+  image:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/hrd-lms-kit
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix=sha-
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  server-zip:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: server
+          path: dist
+      - name: Assemble the zip
+        run: |
+          mkdir -p pkg
+          cp dist/server.mjs pkg/
+          cp -r public pkg/public && rm -f pkg/public/_headers
+          cp .env.example install/install.ps1 install/install.sh pkg/
+          printf 'HRD LMS Kit server (Node.js 22.13 or later)\n\nnode --disable-warning=ExperimentalWarning --env-file=.env server.mjs\n\nSee docs/08-server-requirements.md in the repository.\n' > pkg/README.txt
+          cd pkg && zip -qr ../hrd-lms-kit-server.zip .
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes --title "$GITHUB_REF_NAME"
+          gh release upload "$GITHUB_REF_NAME" hrd-lms-kit-server.zip --clobber

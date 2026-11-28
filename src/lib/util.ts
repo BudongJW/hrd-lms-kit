@@ -69,14 +69,21 @@ export function isHex(c: string): boolean {
   return /^#[0-9a-fA-F]{6}$/.test(c);
 }
 
-/** Readable text color for a background (white or near-black) */
+/** WCAG relative luminance of a #rrggbb color */
+export function luminance(hex: string): number {
+  const ch = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+export function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+
+/** Text color for a background: white or near-black, whichever has more contrast (WCAG 2.x) */
 export function inkFor(hex: string): string {
   if (!isHex(hex)) return '#ffffff';
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return lum > 0.6 ? '#111827' : '#ffffff';
+  return contrast(hex, '#ffffff') >= contrast(hex, '#111827') ? '#ffffff' : '#111827';
 }
 
 export function safeJson<T>(s: string | null | undefined, fallback: T): T {

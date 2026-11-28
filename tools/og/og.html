@@ -12,33 +12,33 @@
   html, body { width: 1200px; height: 630px; overflow: hidden; }
   body {
     font-family: 'Pretendard Variable', Pretendard, sans-serif; color: #0f172a; word-break: keep-all; letter-spacing: -0.02em;
-    background: radial-gradient(circle at 92% 10%, #e9e3ff 0, transparent 38%), radial-gradient(circle at 70% 100%, #dfeaff 0, transparent 45%), #fff;
+    background: #fff; border-bottom: 10px solid #1f4fbf;
     position: relative;
   }
   .left { position: absolute; left: 72px; top: 70px; width: 600px; }
   .brand { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 800; }
   .brand img { width: 56px; height: 56px; }
-  .eyebrow { display: inline-block; margin-top: 54px; padding: 8px 16px; border-radius: 999px; background: #eef4ff; color: #3b6cf6; font-weight: 700; font-size: 22px; }
-  h1 { margin-top: 20px; font-size: 64px; line-height: 1.18; font-weight: 800; }
-  h1 em { font-style: normal; background: linear-gradient(120deg, #3b6cf6, #7a5af8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .eyebrow { display: inline-block; margin-top: 54px; color: #1f4fbf; font-weight: 700; font-size: 24px; }
+  h1 { margin-top: 16px; font-size: 56px; line-height: 1.25; font-weight: 700; }
+  h1 em { font-style: normal; }
   p { margin-top: 22px; font-size: 26px; color: #475569; font-weight: 500; }
   .tags { display: flex; gap: 10px; margin-top: 34px; }
   .tags span { padding: 8px 16px; border-radius: 12px; border: 1px solid #e2e8f0; background: #fff; font-size: 20px; font-weight: 600; color: #334155; }
-  .url { position: absolute; left: 72px; bottom: 44px; font-size: 22px; font-weight: 700; color: #94a3b8; }
+  .url { position: absolute; left: 72px; bottom: 44px; font-size: 22px; font-weight: 700; color: #475569; }
 
   /* Mini dashboard */
-  .card { position: absolute; right: 64px; top: 92px; width: 420px; padding: 26px; border-radius: 28px; background: #fff; border: 1px solid #e7e9f2; box-shadow: 0 40px 80px -40px rgba(30, 41, 99, 0.45); transform: rotate(-3deg); }
+  .card { position: absolute; right: 64px; top: 92px; width: 420px; padding: 26px; border-radius: 28px; background: #fff; border: 1px solid #e7e9f2; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06); }
   .card h3 { font-size: 21px; } .card small { display: block; color: #94a3b8; font-size: 15px; margin-top: 2px; }
   .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
   .kpi { padding: 14px 16px; border-radius: 16px; background: #f6f8fc; }
-  .kpi.blue { background: linear-gradient(120deg, #3b6cf6, #7a5af8); color: #fff; }
+  .kpi.blue { background: #1f4fbf; color: #fff; }
   .kpi span { font-size: 14px; opacity: 0.75; } .kpi b { display: block; font-size: 30px; margin-top: 2px; }
   .rows { margin-top: 16px; display: grid; gap: 12px; }
   .row { display: grid; grid-template-columns: 86px 1fr 52px; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
   .bar { height: 10px; border-radius: 10px; background: #edf1fb; overflow: hidden; }
-  .bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #3b6cf6, #7a5af8); }
+  .bar i { display: block; height: 100%; border-radius: inherit; background: #1f4fbf; }
   .row em { font-style: normal; color: #475569; text-align: right; }
-  .pill { position: absolute; right: 300px; bottom: 84px; display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-radius: 18px; background: #0f172a; color: #fff; font-size: 19px; font-weight: 700; box-shadow: 0 24px 40px -20px rgba(15, 23, 42, 0.6); transform: rotate(2deg); }
+  .pill { position: absolute; right: 300px; bottom: 84px; display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-radius: 18px; background: #0f172a; color: #fff; font-size: 19px; font-weight: 700; }
   .pill i { width: 12px; height: 12px; border-radius: 50%; background: #12b886; box-shadow: 0 0 0 5px rgba(18, 184, 134, 0.25); }
 </style>
 </head>
@@ -46,8 +46,7 @@
   <div class="left">
     <div class="brand"><img src="../../public/assets/img/logo.svg" alt="" />HRD 키트</div>
     <span class="eyebrow">오픈소스 훈련행정 LMS</span>
-    <h1>훈련행정의 기준이 되는<br /><em>HRD 키트</em></h1>
-    <p>출결부터 장려금, 수료, 취업까지 한 곳에서</p>
+    <h1>출결을 입력하면<br />장려금과 수료 판정이<br />바로 나옵니다</h1>
     <div class="tags"><span>KDT</span><span>AI 캠퍼스</span><span>내일배움카드</span><span>화이트라벨</span></div>
   </div>
   <div class="url">hrd-lms.site</div>

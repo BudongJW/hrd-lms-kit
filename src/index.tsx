@@ -73,7 +73,7 @@ app.use(
 );
 
 /* 3. Indexing and AI-use signals. App screens are never indexed; nothing may be used for AI training */
-const PUBLIC_PAGE = /^\/(intro)?$/;
+const PUBLIC_PAGE = /^\/(intro|download)?$/;
 app.use('*', async (c, next) => {
   await next();
   const open = c.get('demo') && PUBLIC_PAGE.test(c.req.path);

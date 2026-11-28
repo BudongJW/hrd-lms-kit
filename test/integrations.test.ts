@@ -36,3 +36,10 @@ test('crawler policy blocks AI crawlers and scrapers, allows search engines and 
   ])
     assert.equal(isBlockedAgent(ua), false, ua);
 });
+
+test('brand ink color follows WCAG contrast', async () => {
+  const { inkFor, contrast } = await import('../src/lib/util.ts');
+  assert.equal(inkFor('#e8590c'), '#111827'); // orange: dark text reaches 4.5:1, white does not
+  assert.equal(inkFor('#1f4fbf'), '#ffffff');
+  assert.ok(contrast('#1f4fbf', '#ffffff') > 7);
+});

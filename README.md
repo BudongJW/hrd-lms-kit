@@ -4,18 +4,16 @@ Open-source LMS template for the administrative side of government-funded vocati
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/BudongJW/hrd-lms-kit)
 
-- Live demo: https://hrd-lms.site (synthetic data, reset daily at 04:00 KST, guided tours for each role)
-- Service intro deck: https://hrd-lms.site/intro ([PDF](public/assets/download/hrd-lms-kit-intro.pdf))
+- Service intro deck: `/intro` in any deployment, or the [PDF](public/assets/download/hrd-lms-kit-intro.pdf)
 - License: MIT
-- Rules and rates as of: 2026-11-28
 
 ## 1. Overview
 
 - Purpose: run the internal administration of K-Digital Training (KDT), KDT AI Campus, and similar programs funded through the Korean Ministry of Employment and Labor
 - Audience: training institutions, university and local-government program offices, corporate academies
-- Delivery: full source code, fork and deploy per institution
-- Runtime: Cloudflare Workers and D1 (SQLite). No server or separate database to manage
-- Cost: fits within the Cloudflare free plan for typical institution sizes
+- Delivery: full source code, a Docker image, Linux and Windows installers, or a Cloudflare deployment
+- Runtime: the same code runs on your own server (Node.js and a SQLite file, in Docker or directly) or on Cloudflare Workers and D1
+- Cost: a 1 vCPU, 1 GB server covers about 150 trainees at once; the Cloudflare free plan covers small institutions
 - User interface language: Korean
 
 ## 2. Background
@@ -50,7 +48,7 @@ Open-source LMS template for the administrative side of government-funded vocati
 |  | Audit log | Logins, personal-data views, exports, settings changes |
 | Trainee portal | My attendance | Check-in and check-out, rate per unit period, expected allowance, leave request |
 
-### Calculation rules (2026 KDT defaults, editable in the admin screen)
+### Calculation rules (KDT defaults, editable in the admin screen)
 
 - Attendance rate = (present + late + early leave + out + excused - converted absences) / scheduled days, rounded to one decimal
 - Three late arrivals, early leaves or outings in total count as one absence
@@ -92,14 +90,35 @@ Open-source LMS template for the administrative side of government-funded vocati
 
 ## 5. Install and deploy
 
-### Option A: Deploy button (recommended)
+| Option | Command | Guide |
+|---|---|---|
+| Linux server (Docker) | `curl -fsSL https://<product site>/install.sh | sudo bash` or `sudo bash install/install.sh` | [Server requirements and self-hosting](docs/08-server-requirements.md) |
+| Windows server | `irm https://<product site>/install.ps1 | iex` (Administrator PowerShell) | same |
+| Docker only | `docker compose up -d` with [docker-compose.yml](docker-compose.yml) and [.env.example](.env.example) | same |
+| Cloudflare | Deploy button below, or the command line | [Install and operate](docs/03-install-and-operate.md) |
+
+- The product site's `/download` page builds a custom package: pick the program (KDT, AI Campus, learning card), the number of trainees, the install method and the features, and get a folder with `.env`, `docker-compose.yml`, the installer and, if wanted, a custom `Dockerfile`
+- Recommended server size per program and the retention, privacy and data-location rules: [docs/08-server-requirements.md](docs/08-server-requirements.md)
+- Public bodies and national universities should self-host; storing trainee data on Cloudflare counts as an overseas transfer
+
+### Self-hosted image
+
+```bash
+docker run -d --name hrd-lms -p 8080:8080 -v hrd-data:/data -e SETUP_TOKEN=change-me ghcr.io/budongjw/hrd-lms-kit:latest
+```
+
+- Image: `ghcr.io/budongjw/hrd-lms-kit` (linux/amd64 and linux/arm64), built by GitHub Actions from `main` and from version tags
+- Choose features with `MODULES` and the allowance rules with `POLICY_PRESET`; see [.env.example](.env.example)
+- Nightly backups go to `/data/backups`
+
+### Option A: Deploy button (Cloudflare)
 
 1. Click **Deploy to Cloudflare** above
 2. Connect your Cloudflare and GitHub accounts and name the repository
 3. Enter `SETUP_TOKEN` (any random string, used once on the setup screen)
 4. Open the issued URL and complete the setup screen (token, institution name, admin account)
 
-### Option B: Command line
+### Option B: Command line (Cloudflare)
 
 ```bash
 git clone https://github.com/BudongJW/hrd-lms-kit.git
@@ -119,7 +138,8 @@ npx wrangler secret put SETUP_TOKEN
 ```bash
 npm run dev:demo    # with synthetic demo data
 npm run dev         # empty, starts from the setup screen
-npm test            # unit tests for attendance and allowance rules
+npm test            # unit tests
+npm run build:node && npm start   # the self-hosted server on http://localhost:8080 (SQLite in ./data)
 ```
 
 ## 6. Project layout
@@ -128,6 +148,8 @@ npm test            # unit tests for attendance and allowance rules
 src/
   config.ts          defaults, policy, feature modules, roles, code tables
   index.tsx          entry point: schema, session, tenant resolution
+  server/            self-hosted server: Node.js entry, SQLite layer with the D1 API, rate limits
+  deploy/            templates for .env, compose, Caddy, installers; ZIP writer for /download
   lib/rules.ts       attendance, unit periods, rates, allowances, completion, dismissal (pure functions)
   lib/stats.ts       per-course attendance statistics
   lib/auth.ts        password hashing and sessions
@@ -143,6 +165,9 @@ src/
 public/assets/       stylesheet, scripts, guided tour, images
 tools/imagegen/      local image generation script (CPU)
 tools/og/            share image, touch icon and intro PDF renderer (headless Chrome)
+install/             Linux and Windows installers (generated: npm run gen:deploy)
+scripts/             Node build and deploy-file generator
+Dockerfile, docker-compose.yml, Caddyfile, .env.example   self-hosting
 docs/                research and guides
 test/                unit tests
 ```
@@ -152,12 +177,14 @@ test/                unit tests
 - Pick features: [Modules](docs/05-modules.md)
 - Public-sector APIs: [Integrations](docs/06-integrations.md)
 - Security, search and crawlers: [Security](docs/07-security.md)
+- Server size, retention and hosting rules: [Server requirements](docs/08-server-requirements.md)
+- Design rules and review checklist: [Design](docs/09-design.md)
 
 ## 7. Notes
 
 - This is not a replacement for HRD-Net (Work24). Official attendance, completion reports, employment input and fee claims still go through HRD-Net
 - Remote-training certification features (mobile identity verification, OTP, progress tracking, question banks, monitoring integration) are not implemented
-- Rates and thresholds are 2026 defaults. Update them in the policy screen when guidelines change
+- Rates and thresholds are defaults taken from the current guidelines. Update them in the policy screen when guidelines change
 - Resident registration numbers are never collected. Trainees are identified by name and birth date
 - On the Workers free plan, password hashing can exceed the 10 ms CPU limit (error 1102). Lower `PBKDF2_ITERATIONS` if that happens (see the install guide)
 - All names, institutions, companies and phone numbers in the demo are synthetic

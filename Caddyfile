@@ -1,0 +1,10 @@
+# HTTPS reverse proxy (used with: docker compose --profile https up -d)
+# Caddy gets and renews the certificate for DOMAIN automatically. Ports 80 and 443 must be open.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8080
+}

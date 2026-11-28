@@ -21,12 +21,11 @@ const PDF = '/assets/download/hrd-lms-kit-intro.pdf';
 
 const Slide: FC<{ n: number; cls?: string; children?: Child; kicker?: string; title?: Child }> = ({ n, cls, children, kicker, title }) => (
   <section class={`slide ${cls ?? ''}`} id={`s${n}`}>
-    {kicker ? <p class="kicker">{kicker}</p> : null}
     {title ? <h2>{title}</h2> : null}
     {children}
     <footer class="sf">
       <span class="brand">
-        <img src="/assets/img/logo.svg" alt="" /> HRD 키트
+        <img src="/assets/img/logo.svg?v=2" alt="" /> HRD 키트
       </span>
       <span>{String(n).padStart(2, '0')}</span>
     </footer>
@@ -58,15 +57,15 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
           description="KDT, AI 캠퍼스 훈련기관의 출결, 훈련장려금, 수료, 취업 행정을 줄이는 HRD 키트 소개 자료. PDF로 내려받기 가능"
         />
         {protect && !print ? <script src={PROTECT_SCRIPT} defer></script> : null}
-        <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml" />
+        <link rel="icon" href="/assets/img/logo.svg?v=2" type="image/svg+xml" />
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-        <link rel="stylesheet" href="/assets/intro.css?v=3" />
+        <link rel="stylesheet" href="/assets/intro.css?v=4" />
       </head>
       <body class={print ? 'deck print' : 'deck'}>
         {print ? null : (
           <header class="deck-bar">
             <a href="/" class="db-brand">
-              <img src="/assets/img/logo.svg" alt="" width="28" height="28" /> HRD 키트 소개 자료
+              <img src="/assets/img/logo.svg?v=2" alt="" width="28" height="28" /> HRD 키트 소개 자료
             </a>
             <a class="db-btn" href={PDF} download>
               <Icon name="download" /> PDF 받기
@@ -78,7 +77,7 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
         <Slide n={1} cls="cover">
           <div class="cv-blob a"></div>
           <div class="cv-blob b"></div>
-          <img class="cv-logo" src="/assets/img/logo.svg" alt="" />
+          <img class="cv-logo" src="/assets/img/logo.svg?v=2" alt="" />
           <p class="kicker">오픈소스 훈련행정 LMS</p>
           <h1>
             훈련행정을 쉽게,
@@ -93,7 +92,7 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
         </Slide>
 
         {/* 2. Pain points */}
-        <Slide n={2} kicker="Why" title="이런 고민, 있으셨죠?">
+        <Slide n={2} kicker="Why" title="훈련기관이 매달 반복하는 행정 업무">
           <div class="grid3">
             <div class="pain">
               <span class="pi">
@@ -296,7 +295,7 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
         <Slide n={9} kicker="Integrations" title="공공 데이터와 자연스럽게 연결">
           <div class="apis">
             <div class="hub">
-              <img src="/assets/img/logo.svg" alt="" />
+              <img src="/assets/img/logo.svg?v=2" alt="" />
               <b>HRD 키트</b>
             </div>
             {[
@@ -320,7 +319,7 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
         </Slide>
 
         {/* 10. Adoption */}
-        <Slide n={10} kicker="Start" title="도입은 세 단계면 끝">
+        <Slide n={10} kicker="Start" title="도입 절차">
           <div class="steps">
             <div class="step">
               <span class="sn">1</span>

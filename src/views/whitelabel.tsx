@@ -303,6 +303,7 @@ const BRANDS = [
 
 export const WhiteLabelShowcase = () => (
   <div class="wl2 reveal" data-wl>
+    <div class="wl-tabs-row">
     <div class="wl-tabs" role="tablist" aria-label="기관 예시">
       {BRANDS.map((b, i) => (
         <button
@@ -318,6 +319,10 @@ export const WhiteLabelShowcase = () => (
           <small>{b.term}</small>
         </button>
       ))}
+    </div>
+    <button type="button" class="wl-pause" aria-pressed="false" data-wl-pause>
+      자동 전환 멈춤
+    </button>
     </div>
     <div class="browser">
       <div class="br-bar">

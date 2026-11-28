@@ -61,6 +61,16 @@
       });
       wl.addEventListener('mouseenter', function () { wl.classList.add('hold'); });
       wl.addEventListener('mouseleave', function () { wl.classList.remove('hold'); });
+      // Keyboard users: pause while focus is inside; anyone can stop it for good (WCAG 2.2.2)
+      wl.addEventListener('focusin', function () { wl.classList.add('hold'); });
+      wl.addEventListener('focusout', function (e) { if (!wl.contains(e.relatedTarget)) wl.classList.remove('hold'); });
+      var pause = wl.querySelector('[data-wl-pause]');
+      if (pause) pause.addEventListener('click', function () {
+        var stop = !wl.classList.contains('stop');
+        wl.classList.toggle('stop', stop);
+        pause.setAttribute('aria-pressed', stop ? 'true' : 'false');
+        pause.textContent = stop ? '자동 전환 다시 시작' : '자동 전환 멈춤';
+      });
       if ('IntersectionObserver' in window) {
         new IntersectionObserver(function (entries) {
           entries.forEach(function (e) { wl.classList.toggle('away', !e.isIntersecting); });
