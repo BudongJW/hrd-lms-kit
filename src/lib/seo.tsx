@@ -27,7 +27,7 @@ export function siteInfo(c: Ctx): SiteInfo {
 
 export const SITE_NAME = 'HRD 키트';
 export const SITE_DESC =
-  'KDT, AI 캠퍼스, 국민내일배움카드 훈련기관을 위한 오픈소스 훈련행정 LMS. 출결, 훈련장려금, 수료 판정, 취업 관리를 한 곳에서 처리';
+  'KDT, AI 캠퍼스, 국민내일배움카드 훈련기관용 오픈소스 훈련행정 LMS. 출결, 훈련장려금, 수료 판정, 취업 관리 일원화';
 export const SITE_KEYWORDS = 'LMS, 훈련행정, KDT, K-디지털 트레이닝, AI 캠퍼스, 국민내일배움카드, 훈련장려금, 출결관리, 수료 판정, 취업률, HRD-Net, 오픈소스 LMS';
 
 /** JSON-LD is a data block, so it is not affected by the script-src policy. "<" is escaped so the text cannot close the tag */
@@ -42,7 +42,7 @@ export const SeoMeta: FC<{ site: SiteInfo; path: string; title: string; descript
   home,
 }) => {
   const url = `${site.url}${path}`;
-  const image = `${site.url}/assets/img/og.png?v=2`;
+  const image = `${site.url}/assets/img/og.png?v=3`;
   return (
     <>
       <meta name="description" content={description} />

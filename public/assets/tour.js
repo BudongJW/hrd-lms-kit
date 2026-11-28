@@ -11,39 +11,39 @@
 
   var TOURS = {
     admin: [
-      { path: '/admin', exact: true, sel: '.stats', title: '운영 현황', text: '과정, 재적, 위험 인원이 한눈에 보여요' },
-      { path: '/admin', exact: true, sel: '.grid2 .card', title: '중도탈락 위험', text: '출석률과 제적 기준으로 자동 분류해요' },
-      { path: '/admin', exact: true, sel: 'a[href="/admin/allowance"]', title: '훈련장려금', text: '메뉴를 눌러 보세요', click: true },
-      { path: '/admin/allowance', sel: '.stats', title: '단위기간 산정', text: '지급 대상과 금액이 바로 계산돼요' },
-      { path: '/admin/allowance', sel: '.card table tbody tr', title: '80% 기준 판정', text: '출석률이 낮으면 미지급으로 표시돼요' },
-      { path: '/admin/allowance', sel: 'a[href="/admin/settings/brand"]', title: '화이트라벨', text: '브랜드 설정으로 가 볼까요', click: true },
-      { path: '/admin/settings/brand', sel: 'input[name="primary"]', title: '주 색상', text: '색을 바꿔 보세요' },
-      { path: '/admin/settings/brand', sel: '#brand-form button.btn', title: '적용', text: '눌러서 바로 확인해요', click: true },
-      { path: '/admin/settings/brand', sel: '.side-nav a.on', title: '브랜드 적용 완료', text: '메뉴와 버튼 색이 바뀌었어요' },
-      { path: '/admin/settings/brand', sel: 'a[href="/admin/completion"]', title: '수료 판정', text: '마지막으로 수료 화면으로', click: true, go: '/admin/completion?course=2' },
-      { path: '/admin/completion', sel: '.stats', title: '수료 판정', text: '출석률과 평가로 수료 여부를 판정해요' },
-      { path: '/admin/completion', sel: '.card table', title: '수료증 출력', text: '수료자는 수료증을 바로 출력해요' },
+      { path: '/admin', exact: true, sel: '.stats', title: '운영 현황', text: '운영 과정, 재적 인원, 위험 인원 현황' },
+      { path: '/admin', exact: true, sel: '.grid2 .card', title: '중도탈락 위험', text: '출석률과 제적 기준에 따른 자동 분류' },
+      { path: '/admin', exact: true, sel: 'a[href="/admin/allowance"]', title: '훈련장려금', text: '훈련장려금 메뉴 선택', click: true },
+      { path: '/admin/allowance', sel: '.stats', title: '단위기간 산정', text: '지급 대상 및 지급액 자동 산정' },
+      { path: '/admin/allowance', sel: '.card table tbody tr', title: '80% 기준 판정', text: '출석률 80% 미만 시 미지급 표시' },
+      { path: '/admin/allowance', sel: 'a[href="/admin/settings/brand"]', title: '화이트라벨', text: '브랜드 설정 화면으로 이동', click: true },
+      { path: '/admin/settings/brand', sel: 'input[name="primary"]', title: '주 색상', text: '주 색상 변경' },
+      { path: '/admin/settings/brand', sel: '#brand-form button.btn', title: '적용', text: '적용 버튼 선택', click: true },
+      { path: '/admin/settings/brand', sel: '.side-nav a.on', title: '브랜드 적용 완료', text: '메뉴와 버튼 색상 변경 확인' },
+      { path: '/admin/settings/brand', sel: 'a[href="/admin/completion"]', title: '수료 판정', text: '수료 판정 화면으로 이동', click: true, go: '/admin/completion?course=2' },
+      { path: '/admin/completion', sel: '.stats', title: '수료 판정', text: '출석률과 평가 점수 기준 수료 여부 판정' },
+      { path: '/admin/completion', sel: '.card table', title: '수료증 출력', text: '수료자 수료증 출력' },
     ],
     instructor: [
-      { path: '/admin', exact: true, sel: 'a[href="/admin/attendance"]', title: '일일 출결', text: '출결 메뉴로 들어가요', click: true },
-      { path: '/admin/attendance', exact: true, sel: '.daynav', title: '훈련일 선택', text: '이전, 다음 훈련일로 이동해요' },
-      { path: '/admin/attendance', exact: true, sel: '[data-fill-select]', title: '한 번에 채우기', text: '미입력자를 출석으로 채워요', click: true },
-      { path: '/admin/attendance', exact: true, sel: 'select[data-fill]', title: '상태 선택', text: '지각, 조퇴, 결석도 고를 수 있어요' },
-      { path: '/admin/attendance', exact: true, sel: '.form-actions .btn', title: '저장', text: '눌러서 저장해요', click: true },
-      { path: '/admin/attendance', exact: true, sel: '.flash.ok, .stats', title: '저장 완료', text: '출석률과 장려금에 바로 반영돼요' },
-      { path: '/admin/attendance', sel: 'a[href="/admin/logs"]', title: '훈련일지', text: '오늘 수업을 기록해요', click: true },
-      { path: '/admin/logs', sel: '.chips, .stats', title: '미작성 점검', text: '빠진 날짜가 자동으로 보여요' },
-      { path: '/admin/logs', sel: 'textarea[name="content"]', title: '훈련 내용', text: '한 줄 적어 보세요' },
-      { path: '/admin/logs', sel: 'a[href="/admin/assessments"]', title: '평가', text: '점수 입력 화면으로', click: true },
-      { path: '/admin/assessments', sel: 'input[name^="s_"]', title: '점수 입력', text: '가중 평균이 자동 계산돼요' },
+      { path: '/admin', exact: true, sel: 'a[href="/admin/attendance"]', title: '일일 출결', text: '일일 출결 메뉴 선택', click: true },
+      { path: '/admin/attendance', exact: true, sel: '.daynav', title: '훈련일 선택', text: '이전, 다음 훈련일 이동' },
+      { path: '/admin/attendance', exact: true, sel: '[data-fill-select]', title: '한 번에 채우기', text: '미입력자 일괄 출석 처리', click: true },
+      { path: '/admin/attendance', exact: true, sel: 'select[data-fill]', title: '상태 선택', text: '지각, 조퇴, 결석 등 출결 상태 선택' },
+      { path: '/admin/attendance', exact: true, sel: '.form-actions .btn', title: '저장', text: '저장 버튼 선택', click: true },
+      { path: '/admin/attendance', exact: true, sel: '.flash.ok, .stats', title: '저장 완료', text: '출석률과 훈련장려금에 즉시 반영' },
+      { path: '/admin/attendance', sel: 'a[href="/admin/logs"]', title: '훈련일지', text: '당일 훈련 내용 기록', click: true },
+      { path: '/admin/logs', sel: '.chips, .stats', title: '미작성 점검', text: '미작성 일자 자동 표시' },
+      { path: '/admin/logs', sel: 'textarea[name="content"]', title: '훈련 내용', text: '훈련 내용 입력' },
+      { path: '/admin/logs', sel: 'a[href="/admin/assessments"]', title: '평가', text: '점수 입력 화면으로 이동', click: true },
+      { path: '/admin/assessments', sel: 'input[name^="s_"]', title: '점수 입력', text: '가중 평균 자동 산출' },
     ],
     trainee: [
-      { path: '/me', sel: '.today, .card', title: '오늘', text: '입실과 퇴실 시각이 보여요' },
-      { path: '/me', sel: 'form[action="/me/checkin"] button, form[action="/me/checkout"] button', title: '입실', text: '눌러서 입실해 보세요', click: true, optional: true },
-      { path: '/me', sel: '.stats', title: '내 출석률', text: '수료 기준 80%와 비교해요' },
-      { path: '/me', sel: '.card table', title: '예상 장려금', text: '단위기간별로 받을 금액이에요' },
-      { path: '/me', sel: 'form[action="/me/leave"]', title: '공가 신청', text: '예비군, 면접 등은 여기서 신청해요' },
-      { path: '/me', sel: '.timeline', title: '공지', text: '기관 공지를 확인해요' },
+      { path: '/me', sel: '.today, .card', title: '오늘', text: '당일 입실 및 퇴실 시각 표시' },
+      { path: '/me', sel: 'form[action="/me/checkin"] button, form[action="/me/checkout"] button', title: '입실', text: '입실 버튼 선택', click: true, optional: true },
+      { path: '/me', sel: '.stats', title: '내 출석률', text: '수료 기준 80% 대비 출석률 표시' },
+      { path: '/me', sel: '.card table', title: '예상 장려금', text: '단위기간별 예상 지급액' },
+      { path: '/me', sel: 'form[action="/me/leave"]', title: '공가 신청', text: '예비군, 면접 등 공가 신청' },
+      { path: '/me', sel: '.timeline', title: '공지', text: '기관 공지 확인' },
     ],
   };
   var LABEL = { admin: '관리자', instructor: '강사', trainee: '교육생' };
@@ -138,7 +138,7 @@
     var others = Object.keys(LABEL).filter(function (k) { return k !== state.role; });
     done.innerHTML =
       '<div class="tour-done-card"><div class="tour-burst" aria-hidden="true">' + new Array(13).join('<i></i>') + '</div>' +
-      '<h4>' + LABEL[state.role] + ' 체험 완료</h4><p>다른 역할도 둘러보세요</p><div class="tour-done-btns">' +
+      '<h4>' + LABEL[state.role] + ' 체험 완료</h4><p>다른 역할 체험 가능</p><div class="tour-done-btns">' +
       others.map(function (k) { return '<a class="tour-again" href="/tour/' + k + '">' + LABEL[k] + ' 체험</a>'; }).join('') +
       '<button type="button" class="tour-close">닫기</button></div></div>';
     document.body.appendChild(done);
@@ -162,7 +162,7 @@
       // Visitor is somewhere else: offer to jump to the step's page
       ui.root.classList.add('floating');
       ui.title.textContent = step.title;
-      ui.text.textContent = '해당 화면으로 이동해 이어서 진행해요';
+      ui.text.textContent = '해당 화면으로 이동 후 계속 진행';
       ui.next.textContent = '이동';
       ui.next.onclick = function () { location.href = step.go || step.path; };
       ui.prev.onclick = function () { state.i = Math.max(0, state.i - 1); save(state); show(); };

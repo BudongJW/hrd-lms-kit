@@ -162,7 +162,7 @@ const Page: FC<{ site: SiteInfo; protect: boolean }> = ({ site, protect }) => {
 
           <main class="dl-main">
             <h1>설치 패키지</h1>
-            <p class="dl-lead">운영 과정, 규모, 설치 방식을 고르면 기관에 맞춘 설치 파일을 만들어 드립니다.</p>
+            <p class="dl-lead">운영 과정, 규모, 설치 방식별 맞춤 설치 파일 제공</p>
 
             <form class="dl-grid" method="get" action="/download/package.zip" id="dl-form">
               <div class="dl-form">
@@ -171,9 +171,9 @@ const Page: FC<{ site: SiteInfo; protect: boolean }> = ({ site, protect }) => {
                   <div class="dl-choices">
                     {(
                       [
-                        ['docker', 'Linux 서버 (Docker)', 'Ubuntu, Rocky Linux 등. 가장 권장'],
-                        ['windows', 'Windows 서버', 'Docker Desktop 또는 Node.js로 실행'],
-                        ['cloudflare', 'Cloudflare', '서버 없이 Workers와 D1로 운영'],
+                        ['docker', 'Linux 서버 (Docker)', 'Ubuntu, Rocky Linux 등 (권장)'],
+                        ['windows', 'Windows 서버', 'Docker Desktop 또는 Node.js 기반 실행'],
+                        ['cloudflare', 'Cloudflare', '별도 서버 없이 Workers, D1 기반 운영'],
                       ] as [Target, string, string][]
                     ).map(([v, t, d], i) => (
                       <label class="dl-choice">
@@ -268,7 +268,7 @@ const Page: FC<{ site: SiteInfo; protect: boolean }> = ({ site, protect }) => {
                   </dl>
                   <p class="dl-note" data-spec="note">{TIERS[0].note}</p>
                   <p class="dl-note" data-cloudflare hidden>
-                    Cloudflare는 서버 사양을 고를 필요가 없음. 무료 요금제는 로그인 시 CPU 한도(10ms)에 걸릴 수 있어 교육생이 많으면 유료 요금제(월 5달러부터) 권장
+                    Cloudflare는 서버 사양 선택 불필요. 무료 요금제는 로그인 시 CPU 한도(10ms)에 걸릴 수 있어 교육생이 많으면 유료 요금제(월 5달러부터) 권장
                   </p>
                   <h3>포함 파일</h3>
                   <ul class="dl-files" data-files></ul>
@@ -281,7 +281,7 @@ const Page: FC<{ site: SiteInfo; protect: boolean }> = ({ site, protect }) => {
             </form>
 
             <section class="dl-section">
-              <h2>바로 설치</h2>
+              <h2>설치 명령</h2>
               <div class="dl-quick">
                 <div>
                   <h3>Linux 서버</h3>
@@ -292,7 +292,7 @@ const Page: FC<{ site: SiteInfo; protect: boolean }> = ({ site, protect }) => {
                   <Code text={`irm https://${host}/install.ps1 | iex`} />
                 </div>
                 <div>
-                  <h3>Docker 한 줄 실행</h3>
+                  <h3>Docker 단독 실행</h3>
                   <Code text={`docker run -d --name hrd-lms -p 8080:8080 -v hrd-data:/data -e SETUP_TOKEN=원하는토큰 ${IMAGE}`} />
                 </div>
               </div>

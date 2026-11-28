@@ -33,7 +33,7 @@ ask() { # ask VAR "question" default
 
 say "1/5 Docker 확인"
 if ! command -v docker >/dev/null 2>&1; then
-  ok="n"; ask ok "Docker가 설치되어 있지 않음. Docker 공식 설치 스크립트(get.docker.com)로 설치할까요? (y/n)" "n"
+  ok="n"; ask ok "Docker 미설치. Docker 공식 설치 스크립트(get.docker.com)로 설치 진행 여부 (y/n)" "n"
   [ "$ok" = "y" ] || die "Docker 설치 후 다시 실행 바람: https://docs.docker.com/engine/install/"
   curl -fsSL https://get.docker.com | sh
   systemctl enable --now docker >/dev/null 2>&1 || true

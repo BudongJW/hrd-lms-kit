@@ -184,11 +184,11 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
           <div class="hero-text reveal">
             <span class="eyebrow">오픈소스 훈련행정 LMS</span>
             <h1>
-              출결을 입력하면
+              직업훈련 행정
               <br />
-              장려금과 수료 판정이 바로 나옵니다
+              통합 관리 시스템
             </h1>
-            <p>KDT, AI 캠퍼스, 내일배움카드 과정의 출결, 장려금, 수료, 취업 행정을 한 곳에서</p>
+            <p>KDT, AI 캠퍼스, 국민내일배움카드 과정의 출결, 훈련장려금, 수료, 취업 관리 일원화</p>
             <div class="cta">
               <a href="#tour" class="lp-btn">
                 체험하기
@@ -212,10 +212,10 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
               <ScreenPortal />
             </Phone>
             <span class="float-tag t1">
-              <Icon name="check" /> 80% 자동 판정
+              <Icon name="check" /> 수료 기준 80% 자동 판정
             </span>
             <span class="float-tag t2">
-              <Icon name="coin" /> 장려금 자동 산정
+              <Icon name="coin" /> 훈련장려금 자동 산정
             </span>
           </div>
         </section>
@@ -233,10 +233,10 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
               </Phone>
             </div>
             {[
-              ['f1', 'clock', '출결 자동 판정', '입퇴실 시각만 올리면\n지각, 조퇴, 결석을 판정해요.'],
-              ['f2', 'coin', '장려금 자동 산정', '단위기간 출석률과\n지급 대상을 바로 계산해요.'],
-              ['f3', 'award', '수료와 취업 관리', '수료 판정, 수료증, 취업률을\n한 번에 정리해요.'],
-              ['f4', 'palette', '우리 기관 브랜드로', '로고, 색상, 용어를\n기관에 맞게 바꿔요.'],
+              ['f1', 'clock', '출결 자동 판정', '입퇴실 시각 기준\n지각, 조퇴, 결석 자동 판정'],
+              ['f2', 'coin', '훈련장려금 자동 산정', '단위기간별 출석률,\n지급 대상, 지급액 산정'],
+              ['f3', 'award', '수료 및 취업 관리', '수료 판정, 수료증 발급,\n취업률 산출'],
+              ['f4', 'palette', '기관별 브랜드 적용', '기관 로고, 색상,\n화면 용어 설정'],
             ].map(([k, ic, t, d]) => (
               <div class={`callout ${k} reveal`}>
                 <span class="dot-line" aria-hidden="true"></span>
@@ -253,10 +253,10 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
         {/* Numbers */}
         <section class="numbers">
           {[
-            ['49', '', '행정 요건 분석'],
-            ['3', '개', '역할별 튜토리얼'],
+            ['49', '건', '반영 행정 요건'],
+            ['3', '종', '역할별 체험 안내'],
             ['0', '원', '기본 운영비'],
-            ['1', '번', '버튼으로 배포'],
+            ['4', '종', '설치 방식'],
           ].map(([n, u, l]) => (
             <div class="num reveal">
               <strong>
@@ -272,8 +272,8 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
 
         {/* Tutorials */}
         <section class="tour" id="tour">
-          <h2 class="reveal">직접 따라 해 보세요</h2>
-          <p class="sub reveal">역할을 고르면 화면 위에서 하나씩 안내해 드려요</p>
+          <h2 class="reveal">역할별 기능 체험</h2>
+          <p class="sub reveal">관리자, 강사, 교육생 화면별 단계 안내 제공</p>
           <div class="role-grid">
             {ROLES.map((r, i) => (
               <form method="post" action="/tour/start" class={`role-card ${r.tone} reveal`} style={`--d:${i * 0.12}s`}>
@@ -299,30 +299,33 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
           <div class="more-acct reveal">
             <form method="post" action="/login/demo">
               <input type="hidden" name="login_id" value="nuri-admin" />
-              <button class="link">다른 기관(누리 AI 캠퍼스)으로 보기</button>
+              <button class="link">다른 기관(누리 AI 캠퍼스) 화면 보기</button>
             </form>
             <form method="post" action="/login/demo">
               <input type="hidden" name="login_id" value="demo-super" />
-              <button class="link">플랫폼 관리자로 보기</button>
+              <button class="link">플랫폼 관리자 화면 보기</button>
             </form>
           </div>
         </section>
 
         {/* White-label */}
         <section class="brand" id="brand">
-          <h2 class="reveal">기관마다 다른 모습으로</h2>
-          <p class="sub reveal">같은 LMS를 기관별 도메인, 로고, 화면 구성, 용어로 운영해요</p>
+          <h2 class="reveal">기관별 화면 구성</h2>
+          <p class="sub reveal">기관별 도메인, 로고, 화면 배치, 용어 적용</p>
           <WhiteLabelShowcase />
         </section>
 
         {/* CTA */}
         <section class="cta-band">
           <div class="reveal">
-            <h2>우리 기관에 바로 배포해 보세요</h2>
-            <p>소스 공개, 무료 요금제로 시작</p>
+            <h2>기관 서버 및 클라우드 배포 지원</h2>
+            <p>Docker, Windows 서버, Cloudflare 배포 지원. 소스코드 공개(MIT)</p>
             <div class="cta">
-              <a href={`https://deploy.workers.cloudflare.com/?url=${PRODUCT.repo}`} class="lp-btn light" rel="noopener">
-                <Icon name="cloud" /> Cloudflare에 배포
+              <a href="/download" class="lp-btn light">
+                <Icon name="download" /> 설치 패키지
+              </a>
+              <a href={`https://deploy.workers.cloudflare.com/?url=${PRODUCT.repo}`} class="lp-btn ghost-light" rel="noopener">
+                <Icon name="cloud" /> Cloudflare 배포
               </a>
               <a href={PRODUCT.repo} class="lp-btn ghost-light" rel="noopener">
                 <Icon name="git" /> GitHub
@@ -338,7 +341,7 @@ export const Landing: FC<{ demo: boolean; site: SiteInfo; protect: boolean }> = 
           <span>
             {PRODUCT.name} v{PRODUCT.version}, MIT License
           </span>
-          <span>데모 자료는 모두 가상이며 매일 04시 초기화</span>
+          <span>데모 자료는 모두 가상 자료이며 매일 04시(KST) 초기화</span>
         </footer>
       </body>
     </html>

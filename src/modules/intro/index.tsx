@@ -54,7 +54,7 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
           site={site}
           path="/intro"
           title="HRD 키트 서비스 소개 자료"
-          description="KDT, AI 캠퍼스 훈련기관의 출결, 훈련장려금, 수료, 취업 행정을 줄이는 HRD 키트 소개 자료. PDF로 내려받기 가능"
+          description="KDT, AI 캠퍼스 훈련기관용 출결, 훈련장려금, 수료, 취업 관리 LMS 소개 자료 (PDF 제공)"
         />
         {protect && !print ? <script src={PROTECT_SCRIPT} defer></script> : null}
         <link rel="icon" href="/assets/img/logo.svg?v=2" type="image/svg+xml" />
@@ -80,11 +80,9 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
           <img class="cv-logo" src="/assets/img/logo.svg?v=2" alt="" />
           <p class="kicker">오픈소스 훈련행정 LMS</p>
           <h1>
-            훈련행정을 쉽게,
-            <br />
-            <em>HRD 키트</em>
+            HRD 키트
           </h1>
-          <p class="lead">출결부터 장려금, 수료, 취업까지 한 곳에서</p>
+          <p class="lead">직업훈련 행정 통합 관리 시스템</p>
           <div class="cv-meta">
             <span>{SITE}</span>
             <span>2026. 11.</span>
@@ -92,27 +90,27 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
         </Slide>
 
         {/* 2. Pain points */}
-        <Slide n={2} kicker="Why" title="훈련기관이 매달 반복하는 행정 업무">
+        <Slide n={2} kicker="Why" title="현행 행정 업무의 문제점">
           <div class="grid3">
             <div class="pain">
               <span class="pi">
                 <Icon name="sheet" />
               </span>
-              <b>엑셀로 장려금 계산</b>
-              <span>매달 출석부를 다시 세요</span>
+              <b>수작업 장려금 산정</b>
+              <span>매월 출석부 재집계 필요</span>
             </div>
             <div class="pain">
               <span class="pi warn">
                 <Icon name="alert" />
               </span>
-              <b>제적 기준을 늦게 알아요</b>
-              <span>결석 20%를 넘긴 뒤에야 발견</span>
+              <b>제적 기준 초과 인지 지연</b>
+              <span>결석률 20% 초과 후 확인</span>
             </div>
             <div class="pain">
               <span class="pi">
                 <Icon name="won" />
               </span>
-              <b>비싼 LMS 임대료</b>
+              <b>LMS 임대 비용 부담</b>
               <span>
                 월 <strong>350만~500만 원</strong> 공개 사례
               </span>
@@ -121,14 +119,14 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
         </Slide>
 
         {/* 3. How it works */}
-        <Slide n={3} kicker="How" title="자료를 올리면, 나머지는 자동으로">
+        <Slide n={3} kicker="How" title="업무 처리 흐름">
           <div class="flow">
             <div class="fs">
               <span class="fi">
                 <Icon name="upload" />
               </span>
               <b>출결 자료</b>
-              <span>HRD-Net 내려받기 그대로</span>
+              <span>HRD-Net 내려받기 파일 그대로 사용</span>
             </div>
             <span class="fa" aria-hidden="true"></span>
             <div class="fs hl">
@@ -136,7 +134,7 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
                 <Icon name="check" />
               </span>
               <b>자동 판정</b>
-              <span>지각, 조퇴, 결석 3회 환산</span>
+              <span>지각, 조퇴, 외출 3회를 결석 1일로 환산</span>
             </div>
             <span class="fa" aria-hidden="true"></span>
             <div class="fs">
@@ -158,19 +156,19 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
         </Slide>
 
         {/* 4. Features */}
-        <Slide n={4} kicker="Features" title="꼭 필요한 행정 기능만 담았어요">
+        <Slide n={4} kicker="Features" title="주요 행정 기능">
           <div class="grid3 tiles">
-            <Tile icon="clock" t="출결 자동 판정" d="입퇴실 시각으로 판정" />
-            <Tile icon="coin" t="훈련장려금" d="80% 기준, 단가, 상한 자동" tone="mint" />
-            <Tile icon="award" t="수료와 수료증" d="출석률, 평가로 판정" />
-            <Tile icon="briefcase" t="취업 관리" d="고시 산식 취업률" tone="mint" />
-            <Tile icon="users" t="모집과 선발" d="온라인 지원서, 점수" />
+            <Tile icon="clock" t="출결 자동 판정" d="입퇴실 시각 기준 판정" />
+            <Tile icon="coin" t="훈련장려금" d="출석률 80% 기준, 단가, 상한 적용" tone="mint" />
+            <Tile icon="award" t="수료와 수료증" d="출석률, 평가 점수 기준 판정" />
+            <Tile icon="briefcase" t="취업 관리" d="고시 산식 기준 취업률 산출" tone="mint" />
+            <Tile icon="users" t="모집과 선발" d="온라인 지원서 접수, 선발 점수 관리" />
             <Tile icon="palette" t="화이트라벨" d="기관 로고, 색상, 용어" tone="mint" />
           </div>
         </Slide>
 
         {/* 5. Allowance example */}
-        <Slide n={5} kicker="Example" title="장려금, 이렇게 계산해요">
+        <Slide n={5} kicker="Example" title="훈련장려금 산정 예시">
           <div class="calc">
             <div class="calc-card">
               <span class="cl">단위기간 출석률</span>
@@ -199,12 +197,12 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
                 <b>17만 원</b>
               </div>
             </div>
-            <p class="note">2026년 KDT 기준. 단가와 기준은 운영 기준 화면에서 바꿀 수 있어요.</p>
+            <p class="note">KDT 기준 예시. 단가와 기준은 운영 기준 화면에서 변경 가능</p>
           </div>
         </Slide>
 
         {/* 6. Roles */}
-        <Slide n={6} kicker="Roles" title="역할마다 필요한 화면만">
+        <Slide n={6} kicker="Roles" title="역할별 화면 구성">
           <div class="grid3">
             <div class="role">
               <img src="/assets/img/role-admin.webp?v=1" alt="" />
@@ -237,7 +235,7 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
         </Slide>
 
         {/* 7. Modules */}
-        <Slide n={7} kicker="Modules" title="필요한 기능만 골라 쓰세요">
+        <Slide n={7} kicker="Modules" title="기능 모듈 구성">
           <div class="mods">
             <div class="mod-col">
               <span class="mod-h">기본</span>
@@ -257,11 +255,11 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
               </div>
             </div>
           </div>
-          <p class="note">기관마다 켜고 끄거나, 소스에서 빼고 배포해요</p>
+          <p class="note">기관별 사용 여부 설정, 배포 시 기능 제외 가능</p>
         </Slide>
 
         {/* 8. White-label */}
-        <Slide n={8} kicker="White-label" title="우리 기관 이름과 색으로">
+        <Slide n={8} kicker="White-label" title="기관별 화이트라벨">
           <div class="wl">
             {[
               ['#1f4fbf', '한빛디지털훈련원', '훈련생'],
@@ -288,11 +286,11 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
               </div>
             ))}
           </div>
-          <p class="note">도메인, 로고, 색상, 화면 용어를 기관별로 설정해요</p>
+          <p class="note">기관별 도메인, 로고, 색상, 화면 용어 설정</p>
         </Slide>
 
         {/* 9. Public APIs */}
-        <Slide n={9} kicker="Integrations" title="공공 데이터와 자연스럽게 연결">
+        <Slide n={9} kicker="Integrations" title="공공기관 API 연동">
           <div class="apis">
             <div class="hub">
               <img src="/assets/img/logo.svg?v=2" alt="" />
@@ -315,7 +313,7 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
               </div>
             ))}
           </div>
-          <p class="note">공식 출결, 수료 보고는 HRD-Net(고용24)에서 처리하고, 키트는 확인과 준비를 돕습니다</p>
+          <p class="note">공식 출결 및 수료 보고는 HRD-Net(고용24)에서 처리, 키트는 사전 점검 및 자료 준비 지원</p>
         </Slide>
 
         {/* 10. Adoption */}
@@ -326,34 +324,34 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
               <span class="si">
                 <Icon name="cloud" />
               </span>
-              <b>버튼으로 배포</b>
-              <span>Cloudflare 계정만 있으면 돼요</span>
+              <b>설치</b>
+              <span>Docker, Windows 서버, Cloudflare 중 선택</span>
             </div>
             <div class="step">
               <span class="sn">2</span>
               <span class="si">
                 <Icon name="shield" />
               </span>
-              <b>최초 설치</b>
-              <span>기관명, 관리자 계정 입력</span>
+              <b>초기 설정</b>
+              <span>기관명, 관리자 계정 등록</span>
             </div>
             <div class="step">
               <span class="sn">3</span>
               <span class="si">
                 <Icon name="rocket" />
               </span>
-              <b>운영 시작</b>
-              <span>과정, 명부 등록 후 바로 사용</span>
+              <b>운영 개시</b>
+              <span>과정, 명부 등록 후 사용</span>
             </div>
           </div>
           <div class="cost">
             <div>
               <b>0원</b>
-              <span>기본 운영비 (무료 요금제)</span>
+              <span>기본 운영비 (Cloudflare 무료 요금제 기준)</span>
             </div>
             <div>
               <b>MIT</b>
-              <span>소스 공개, 수정과 재배포 자유</span>
+              <span>소스코드 공개, 수정 및 재배포 가능</span>
             </div>
           </div>
         </Slide>
@@ -361,8 +359,8 @@ const Deck: FC<{ print: boolean; site: SiteInfo; protect: boolean }> = ({ print,
         {/* 11. CTA */}
         <Slide n={11} cls="cta">
           <div class="cv-blob a"></div>
-          <h2>지금 바로 체험해 보세요</h2>
-          <p class="lead">역할을 고르면 화면 위에서 하나씩 안내해 드려요</p>
+          <h2>체험 및 도입 안내</h2>
+          <p class="lead">관리자, 강사, 교육생 화면별 단계 안내 제공</p>
           <div class="links">
             <span>
               <Icon name="link" /> {SITE}

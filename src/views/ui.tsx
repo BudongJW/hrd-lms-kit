@@ -99,7 +99,7 @@ const Head: FC<{ c: Ctx; title: string }> = ({ c, title }) => {
       {c.get('demo') ? (
         <>
           <link rel="stylesheet" href="/assets/tour.css?v=1" />
-          <script src="/assets/tour.js?v=1" defer></script>
+          <script src="/assets/tour.js?v=2" defer></script>
         </>
       ) : null}
       {mod(c, 'protect') ? <script src={PROTECT_SCRIPT} defer></script> : null}

@@ -295,7 +295,7 @@ ask() { # ask VAR "question" default
 
 say "1/5 Docker 확인"
 if ! command -v docker >/dev/null 2>&1; then
-  ok="n"; ask ok "Docker가 설치되어 있지 않음. Docker 공식 설치 스크립트(get.docker.com)로 설치할까요? (y/n)" "n"
+  ok="n"; ask ok "Docker 미설치. Docker 공식 설치 스크립트(get.docker.com)로 설치 진행 여부 (y/n)" "n"
   [ "$ok" = "y" ] || die "Docker 설치 후 다시 실행 바람: https://docs.docker.com/engine/install/"
   curl -fsSL https://get.docker.com | sh
   systemctl enable --now docker >/dev/null 2>&1 || true
@@ -442,7 +442,7 @@ ${caddyFile().trim()}
   Say "Node.js 방식으로 설치"
   $node = Get-Command node -ErrorAction SilentlyContinue
   if (-not $node) {
-    $ans = Read-Host "Node.js가 없음. winget으로 Node.js LTS를 설치할까요? (y/n)"
+    $ans = Read-Host "Node.js 미설치. winget으로 Node.js LTS 설치 진행 여부 (y/n)"
     if ($ans -ne "y") { Fail "Node.js 22.13 이상 설치 후 다시 실행 바람: https://nodejs.org" }
     winget install --id OpenJS.NodeJS.LTS -e --accept-source-agreements --accept-package-agreements
     $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
@@ -471,7 +471,7 @@ ${caddyFile().trim()}
   Register-ScheduledTask -TaskName "HRD LMS Kit" -Action $action -Trigger $trigger -Settings $settings -User "SYSTEM" -RunLevel Highest -Force | Out-Null
   Start-ScheduledTask -TaskName "HRD LMS Kit"
 
-  $fw = Read-Host "Windows 방화벽에서 포트 $Port 를 열까요? (y/n)"
+  $fw = Read-Host "Windows 방화벽 포트 $Port 개방 여부 (y/n)"
   if ($fw -eq "y") { New-NetFirewallRule -DisplayName "HRD LMS Kit" -Direction Inbound -Protocol TCP -LocalPort $Port -Action Allow | Out-Null }
 }
 

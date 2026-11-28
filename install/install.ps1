@@ -160,7 +160,7 @@ volumes:
   Say "Node.js 방식으로 설치"
   $node = Get-Command node -ErrorAction SilentlyContinue
   if (-not $node) {
-    $ans = Read-Host "Node.js가 없음. winget으로 Node.js LTS를 설치할까요? (y/n)"
+    $ans = Read-Host "Node.js 미설치. winget으로 Node.js LTS 설치 진행 여부 (y/n)"
     if ($ans -ne "y") { Fail "Node.js 22.13 이상 설치 후 다시 실행 바람: https://nodejs.org" }
     winget install --id OpenJS.NodeJS.LTS -e --accept-source-agreements --accept-package-agreements
     $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
@@ -189,7 +189,7 @@ volumes:
   Register-ScheduledTask -TaskName "HRD LMS Kit" -Action $action -Trigger $trigger -Settings $settings -User "SYSTEM" -RunLevel Highest -Force | Out-Null
   Start-ScheduledTask -TaskName "HRD LMS Kit"
 
-  $fw = Read-Host "Windows 방화벽에서 포트 $Port 를 열까요? (y/n)"
+  $fw = Read-Host "Windows 방화벽 포트 $Port 개방 여부 (y/n)"
   if ($fw -eq "y") { New-NetFirewallRule -DisplayName "HRD LMS Kit" -Direction Inbound -Protocol TCP -LocalPort $Port -Action Allow | Out-Null }
 }
 

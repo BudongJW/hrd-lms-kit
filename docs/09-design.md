@@ -79,7 +79,8 @@ Run this before merging any change to a screen.
 - [ ] No gradient as decoration, no gradient text
 - [ ] Each section answers a real question an administrator has; no section exists only to fill a template
 - [ ] Copy states something specific and checkable. No superlatives, no exclamation marks, no English labels over Korean headings, no arrows on buttons
-- [ ] Korean copy has no middle dots, angle-bracket quotes, arrows or em dashes, and no translationese
+- [ ] Korean copy reads like an official or business document: report-style noun endings (관리, 산정, 지원, 제공, 가능), no conversational or polite endings (~해요, ~하세요, ~드려요, ~합니다), no filler, no translationese (~를 위한, ~에 대한, ~을 통해)
+- [ ] Korean copy has no middle dots, angle-bracket quotes, arrows or em dashes
 - [ ] Numbers carry context (target, period, unit), and use tabular figures
 - [ ] Text contrast 4.5:1 or more, large text and UI parts 3:1 or more
 - [ ] Anything that moves on its own for more than 5 seconds can be paused, and pauses on hover and focus
