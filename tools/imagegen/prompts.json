@@ -1,0 +1,26 @@
+{
+  "hero-blob": {
+    "prompt": "soft pastel lavender and periwinkle 3d abstract fluid shape, glossy iridescent gradient, floating, white background, minimal, smooth, studio lighting, high quality render",
+    "size": 512
+  },
+  "mint-blob": {
+    "prompt": "soft pastel mint green and aqua 3d abstract blob shape, glossy gradient, floating, white background, minimal, smooth, studio lighting, high quality render",
+    "size": 512
+  },
+  "role-admin": {
+    "prompt": "cute 3d icon of a computer dashboard with bar chart and pie chart, pastel blue and lavender colors, clay render, soft shadows, light blue background, minimal, centered",
+    "size": 512
+  },
+  "role-teacher": {
+    "prompt": "cute 3d icon of an open notebook with a pencil and checklist, pastel mint green colors, clay render, soft shadows, light mint background, minimal, centered",
+    "size": 512
+  },
+  "role-trainee": {
+    "prompt": "cute 3d icon of a school backpack with a name badge, pastel purple and lavender colors, clay render, soft shadows, light lavender background, minimal, centered",
+    "size": 512
+  },
+  "logo-concept": {
+    "prompt": "minimal app icon, rounded square, blue to purple gradient, white check mark and small grid, flat vector style, white background, centered",
+    "size": 512
+  }
+}

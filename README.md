@@ -1,0 +1,165 @@
+# HRD LMS Kit
+
+Open-source LMS template for the administrative side of government-funded vocational training in Korea: attendance, training allowances, completion, and employment outcomes.
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/BudongJW/hrd-lms-kit)
+
+- Live demo: https://hrd-lms-kit.dlawodnjs.workers.dev (synthetic data, reset daily at 04:00 KST, guided tours for each role)
+- License: MIT
+- Rules and rates as of: 2026-11-28
+
+## 1. Overview
+
+- Purpose: run the internal administration of K-Digital Training (KDT), KDT AI Campus, and similar programs funded through the Korean Ministry of Employment and Labor
+- Audience: training institutions, university and local-government program offices, corporate academies
+- Delivery: full source code, fork and deploy per institution
+- Runtime: Cloudflare Workers and D1 (SQLite). No server or separate database to manage
+- Cost: fits within the Cloudflare free plan for typical institution sizes
+- User interface language: Korean
+
+## 2. Background
+
+- Official attendance, completion reports and training-fee claims are filed in HRD-Net (now Work24, 고용24). Pre-checks, deadline tracking and evidence keeping inside institutions still run on spreadsheets
+- Korean e-learning LMS products focus on remote-training certification (identity verification, progress tracking, monitoring integration). None of the vendors surveyed advertised training-allowance calculation
+- Open-source LMSs (Moodle, Open edX, Canvas) do not cover Korean vocational-training administration
+- Published rental price for a remote-training LMS: KRW 3.5M to 5M per month on a two-year contract (one vendor with public pricing)
+- Research: [LMS vendor analysis](docs/01-lms-vendor-analysis.md), [administrative requirements for KDT and AI Campus](docs/02-admin-requirements.md)
+
+## 3. Features
+
+| Area | Feature | What it does |
+|---|---|---|
+| Programs | Course management | Program type, cohort, HRD-Net course ID and round, daily hours, training weekdays, capacity |
+|  | Schedule | Daily subjects and instructors, holidays and make-up days, automatic count of scheduled training days and total hours |
+|  | Recruitment | Public course listing, online application with privacy consent, document and interview scores, bulk enrollment of accepted applicants |
+| Trainees | Roster | Single and CSV import, status changes (dropout, early employment), masked personal data in lists |
+|  | Counseling log | Records by counseling type, list of trainees not yet counseled |
+| Attendance | Daily attendance | Status entry, automatic judgement from check-in and check-out times, bulk fill |
+|  | Monthly sheet | Symbol-based attendance sheet, print, CSV export |
+|  | Attendance import | Bulk import of HRD-Net e-attendance CSV, disambiguation by birth date |
+|  | Leave requests | Trainee requests, approval marks the day as excused |
+|  | Manual entry ledger | Printable ledger of manually corrected attendance |
+| Allowances | Training allowance | Attendance rate per unit period, eligibility, training allowance and special allowance, payment list CSV |
+| Outcomes | Assessments | Assessment items and weights, score entry, weighted average |
+|  | Completion | Judgement by attendance rate and score, bulk status update, printable certificate with competencies and projects |
+|  | Employment | Employer, employment insurance, field relevance, regulation-based employment rate, input deadline |
+| Records | Training log | Daily log, list of missing days |
+|  | Notices | Institution-wide or per-course notices |
+| Admin | Dashboard | Running courses, today's check-ins, dropout risk, approvals waiting |
+|  | Audit log | Logins, personal-data views, exports, settings changes |
+| Trainee portal | My attendance | Check-in and check-out, rate per unit period, expected allowance, leave request |
+
+### Calculation rules (2026 KDT defaults, editable in the admin screen)
+
+- Attendance rate = (present + late + early leave + out + excused - converted absences) / scheduled days, rounded to one decimal
+- Three late arrivals, early leaves or outings in total count as one absence
+- Attending less than 50% of the daily scheduled hours counts as an absence
+- Unit period = one month from the course start date (Korean Civil Act Article 160 for month ends)
+- Training allowance: unit-period rate of 80% or more. KRW 10,000 per day up to KRW 200,000 for courses of 5+ hours per day, KRW 4,300 up to KRW 86,000 below 5 hours. Amounts under KRW 10 are truncated
+- Special allowance: rate by program type and region (for example AI Campus in the capital area KRW 10,000 per day up to KRW 200,000)
+- Completion: attendance of 80% or more of scheduled days, optional score threshold
+- Mandatory dismissal alerts: total absences over 20%, or 50% or more within a unit period
+- Employment rate = (employed after completion + early employment) / (early employment + completers - exclusions) x 100
+
+## 4. Admin and white-labeling
+
+### Roles
+
+| Role | Main permissions |
+|---|---|
+| Platform admin | Everything, plus creating and switching tenants |
+| Institution admin | All work in the institution, users, white-label, policy, audit log |
+| Program staff | Courses, trainees, attendance, allowances, completion, employment, counseling, recruitment |
+| Instructor | Attendance entry, training log, scores, counseling notes |
+| Trainee | Own attendance, check-in and check-out, leave requests |
+
+- Change the permission matrix in `src/config.ts` (`PERMS`)
+
+### White-label settings
+
+- Institution name, short name, logo (URL or upload), primary and accent colors, font
+- Terminology: trainee, learner or student; course or program; instructor or mentor
+- Certificate issuer, login notice, footer (address, business registration number, privacy officer)
+- Custom CSS, optional "powered by" footer
+
+### Multi-tenant
+
+- Several institutions in one deployment, with separate data and users
+- Tenant resolved from the request hostname (for example `lms.example.ac.kr`)
+- Feature toggles per tenant: recruitment, leave, allowance, assessment, completion, employment, counseling, training log, notices, self check-in
+- One-click policy presets: KDT general, AI Campus (capital area, non-capital, depopulation area), corporate and university tracks, general learning card
+
+## 5. Install and deploy
+
+### Option A: Deploy button (recommended)
+
+1. Click **Deploy to Cloudflare** above
+2. Connect your Cloudflare and GitHub accounts and name the repository
+3. Enter `SETUP_TOKEN` (any random string, used once on the setup screen)
+4. Open the issued URL and complete the setup screen (token, institution name, admin account)
+
+### Option B: Command line
+
+```bash
+git clone https://github.com/BudongJW/hrd-lms-kit.git
+cd hrd-lms-kit
+npm install
+npx wrangler login
+npx wrangler deploy
+npx wrangler secret put SETUP_TOKEN
+```
+
+- The D1 database is created automatically on first deploy
+- Tables are created automatically on first request. No migration command needed
+- Details, custom domains and backups: [Install and operate](docs/03-install-and-operate.md)
+
+### Local development
+
+```bash
+npm run dev:demo    # with synthetic demo data
+npm run dev         # empty, starts from the setup screen
+npm test            # unit tests for attendance and allowance rules
+```
+
+## 6. Project layout
+
+```
+src/
+  config.ts          defaults, policy, feature modules, roles, code tables
+  index.tsx          entry point: schema, session, tenant resolution
+  lib/rules.ts       attendance, unit periods, rates, allowances, completion, dismissal (pure functions)
+  lib/stats.ts       per-course attendance statistics
+  lib/auth.ts        password hashing and sessions
+  lib/tenant.ts      tenant lookup and white-label merge
+  db/schema.ts       table definitions (auto-created)
+  db/seed.ts         demo data
+  views/ui.tsx       layout, navigation, shared UI
+  views/landing.tsx  service introduction page
+  routes/            screens by area
+public/assets/       stylesheet, scripts, guided tour, images
+tools/imagegen/      local image generation script (CPU)
+docs/                research and guides
+test/                unit tests
+```
+
+- Stack: TypeScript, Hono (server-side JSX), Cloudflare D1. No front-end build step
+- Customization guide: [Customization](docs/04-customization.md)
+
+## 7. Notes
+
+- This is not a replacement for HRD-Net (Work24). Official attendance, completion reports, employment input and fee claims still go through HRD-Net
+- Remote-training certification features (mobile identity verification, OTP, progress tracking, question banks, monitoring integration) are not implemented
+- Rates and thresholds are 2026 defaults. Update them in the policy screen when guidelines change
+- Resident registration numbers are never collected. Trainees are identified by name and birth date
+- On the Workers free plan, password hashing can exceed the 10 ms CPU limit (error 1102). Lower `PBKDF2_ITERATIONS` if that happens (see the install guide)
+- All names, institutions, companies and phone numbers in the demo are synthetic
+- Illustrations in `public/assets/img/*.webp` were generated on a CPU with `IDKiro/sdxs-512-0.9` (OpenRAIL++). Regenerate or replace them with `tools/imagegen/generate.py`. The logo is a hand-made SVG
+
+## 8. Demo and guided tours
+
+- The landing page (`/`, demo mode only) introduces the service and offers three guided tours
+  - Admin: dashboard, training allowance, white-label preview, completion (12 steps)
+  - Instructor: daily attendance, training log, assessment scores (11 steps)
+  - Trainee: check-in, attendance rate, expected allowance, leave request (6 steps)
+- Tours highlight the real screens one step at a time and continue across page loads
+- Steps are plain data in `public/assets/tour.js`, so you can add or reorder them without touching the server

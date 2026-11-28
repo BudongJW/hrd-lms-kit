@@ -1,0 +1,38 @@
+{
+  "name": "hrd-lms-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LMS template for Korean vocational training administration (Cloudflare Workers, D1, Hono)",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "dev:demo": "wrangler dev --var DEMO_MODE:true",
+    "deploy": "wrangler deploy",
+    "deploy:demo": "wrangler deploy --var DEMO_MODE:true",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "imagegen": "python tools/imagegen/generate.py"
+  },
+  "dependencies": {
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261127.1",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.169.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "DB": {
+        "description": "D1 database for all data. Tables are created on the first request."
+      },
+      "DEMO_MODE": {
+        "description": "Set to `true` to seed synthetic data with demo accounts, reset daily at 04:00 KST. Keep `false` in production."
+      },
+      "SETUP_TOKEN": {
+        "description": "Token entered once on the first-run setup screen. Use a random string, for example `openssl rand -hex 16`."
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hrd-lms-kit",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public"
+  },
+  // D1 database. Without database_id, Wrangler provisions it on the first deploy.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hrd-lms-kit"
+    }
+  ],
+  "vars": {
+    // Demo mode: "true" seeds synthetic data and resets it daily
+    "DEMO_MODE": "false",
+    // PBKDF2 iterations (Workers maximum is 100000). Lower to ~20000 on the free plan if logins fail with error 1102
+    "PBKDF2_ITERATIONS": "100000"
+  },
+  // Daily at 19:00 UTC (04:00 KST). Resets data only in demo mode.
+  "triggers": {
+    "crons": ["0 19 * * *"]
+  },
+  "observability": {
+    "enabled": true
+  }
+}

@@ -1,0 +1,159 @@
+/**
+ * HRD LMS Kit entry point
+ * Cloudflare Workers + D1 + Hono (server-side JSX)
+ */
+import { Hono } from 'hono';
+import { csrf } from 'hono/csrf';
+import { HTTPException } from 'hono/http-exception';
+import { secureHeaders } from 'hono/secure-headers';
+import { ensureSchema } from './db/schema';
+import { seedDemo } from './db/seed';
+import { loadSession } from './lib/auth';
+import { adminGuard } from './lib/ctx';
+import { applyPreview, tenantById, tenantByHost } from './lib/tenant';
+import { DEFAULT_BRAND, DEFAULT_MODULES, DEFAULT_POLICY } from './config';
+import type { AppEnv, Env, Tenant } from './types';
+import { Public } from './views/ui';
+import publicRoutes from './routes/public';
+import portalRoutes from './routes/portal';
+import adminRoutes from './routes/admin';
+import peopleRoutes from './routes/people';
+import attendanceRoutes from './routes/attendance';
+import outcomeRoutes from './routes/outcome';
+import recordRoutes from './routes/records';
+import settingsRoutes from './routes/settings';
+
+const app = new Hono<AppEnv>();
+
+const FALLBACK_TENANT: Tenant = {
+  id: 0,
+  slug: 'setup',
+  name: DEFAULT_BRAND.orgName,
+  domains: '',
+  active: 1,
+  brand: DEFAULT_BRAND,
+  policy: DEFAULT_POLICY,
+  modules: DEFAULT_MODULES,
+};
+
+app.use(
+  '*',
+  secureHeaders({
+    xFrameOptions: 'DENY',
+    referrerPolicy: 'same-origin',
+    contentSecurityPolicy: {
+      defaultSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net'],
+      fontSrc: ["'self'", 'https://cdn.jsdelivr.net', 'data:'],
+      imgSrc: ["'self'", 'https:', 'data:'],
+      scriptSrc: ["'self'"],
+      formAction: ["'self'"],
+      frameAncestors: ["'none'"],
+    },
+  }),
+);
+app.use('*', csrf());
+
+/* Schema, demo data, session, tenant resolution */
+let demoChecked = false;
+app.use('*', async (c, next) => {
+  const db = c.env.DB;
+  const demo = c.env.DEMO_MODE === 'true';
+  c.set('demo', demo);
+  await ensureSchema(db);
+
+  if (demo && !demoChecked) {
+    const row = await db.prepare('SELECT COUNT(*) AS n FROM tenants').first<{ n: number }>();
+    if (!row?.n) await seedDemo(db);
+    demoChecked = true;
+  }
+
+  const user = await loadSession(c);
+  c.set('user', user);
+
+  let tenant: Tenant | null = null;
+  if (user) tenant = await tenantById(db, user.active_tenant_id);
+  if (!tenant) tenant = await tenantByHost(db, c.req.header('host') ?? '');
+  if (!tenant) tenant = FALLBACK_TENANT;
+
+  let previewing = false;
+  if (demo && tenant.id) {
+    const p = applyPreview(c, tenant);
+    tenant = p.tenant;
+    previewing = p.previewing;
+  }
+  c.set('tenant', tenant);
+  c.set('previewing', previewing);
+
+  if (user?.role === 'super') {
+    const { results } = await db.prepare('SELECT id, name FROM tenants WHERE active = 1 ORDER BY id').all<{ id: number; name: string }>();
+    c.set('tenantList', results);
+  } else c.set('tenantList', []);
+
+  // First run: no users yet, go to setup
+  const path = c.req.path;
+  if (!demo && tenant.id === 0 && !path.startsWith('/setup') && path !== '/health') {
+    const u = await db.prepare('SELECT COUNT(*) AS n FROM users').first<{ n: number }>();
+    if (!u?.n) return c.redirect('/setup');
+  }
+  await next();
+});
+
+app.get('/health', (c) => c.json({ ok: true }));
+
+app.use('/admin', adminGuard);
+app.use('/admin/*', adminGuard);
+
+app.route('/', publicRoutes);
+app.route('/me', portalRoutes);
+app.route('/admin', adminRoutes);
+app.route('/admin', peopleRoutes);
+app.route('/admin', attendanceRoutes);
+app.route('/admin', outcomeRoutes);
+app.route('/admin', recordRoutes);
+app.route('/admin', settingsRoutes);
+
+app.notFound((c) =>
+  c.html(
+    <Public c={c} title="찾을 수 없음">
+      <div class="card narrow">
+        <h2>요청한 화면을 찾을 수 없음</h2>
+        <p>
+          <a href="/">처음 화면으로 이동</a>
+        </p>
+      </div>
+    </Public>,
+    404,
+  ),
+);
+
+app.onError((err, c) => {
+  if (err instanceof HTTPException) return err.getResponse(); // e.g. CSRF rejection (403)
+  console.error(err);
+  if (!c.get('tenant')) c.set('tenant', FALLBACK_TENANT);
+  return c.html(
+    <Public c={c} title="오류">
+      <div class="card narrow">
+        <h2>처리 중 오류가 발생하였음</h2>
+        <p>잠시 후 다시 시도 바람. 같은 오류가 반복되면 관리자에게 문의 바람.</p>
+        <p>
+          <a href="/">처음 화면으로 이동</a>
+        </p>
+      </div>
+    </Public>,
+    500,
+  );
+});
+
+export default {
+  fetch: app.fetch,
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    if (env.DEMO_MODE !== 'true') return;
+    ctx.waitUntil(
+      (async () => {
+        await ensureSchema(env.DB);
+        await seedDemo(env.DB);
+      })(),
+    );
+  },
+} satisfies ExportedHandler<Env>;
