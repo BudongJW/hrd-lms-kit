@@ -10,6 +10,8 @@ export async function seedCases(db: D1Database): Promise<void> {
   const today = todayKST();
   const step = (caseId: number, s: string, date: string, note: string | null, due: string | null = null, user = '박운영') =>
     db.prepare('INSERT INTO case_steps (case_id, step, date, due, note, user_id, user_name) VALUES (?, ?, ?, ?, ?, 3, ?)').bind(caseId, s, date, due, note, user);
+  // Collected into one batch with explicit ids (the tables were just emptied)
+  const stmts: D1PreparedStatement[] = [];
 
   // Running course with less than 75% of its calendar elapsed, so discretionary dismissal is still possible
   const { results: courses } = await db
@@ -24,16 +26,13 @@ export async function seedCases(db: D1Database): Promise<void> {
       .first<{ id: number }>();
     if (t) {
       const text = `${addDays(today, -12).slice(5).replace('-', '. ')}., ${addDays(today, -10).slice(5).replace('-', '. ')}. 훈련 시간 중 무단 이석 및 팀 프로젝트 회의 불참. 강사 지도 후에도 반복됨`;
-      const k = await db
-        .prepare("INSERT INTO cases (tenant_id, course_id, trainee_id, kind, ground, ground_text, cause_date, state, opened_by, created_at) VALUES (1, ?, ?, 'discretionary', 'attitude', ?, ?, '진행', 3, ?) RETURNING id")
-        .bind(course.id, t.id, text, addDays(today, -9), `${addDays(today, -9)} 10:20:00`)
-        .first<{ id: number }>();
-      if (k) {
-        await db.batch([
-          step(k.id, 'record', addDays(today, -9), text),
-          step(k.id, 'warning', addDays(today, -6), '서면 경고서 교부, 수령 서명 받음', addDays(today, 4)),
-        ]);
-      }
+      stmts.push(
+        db
+          .prepare("INSERT INTO cases (id, tenant_id, course_id, trainee_id, kind, ground, ground_text, cause_date, state, opened_by, created_at) VALUES (1, 1, ?, ?, 'discretionary', 'attitude', ?, ?, '진행', 3, ?)")
+          .bind(course.id, t.id, text, addDays(today, -9), `${addDays(today, -9)} 10:20:00`),
+        step(1, 'record', addDays(today, -9), text),
+        step(1, 'warning', addDays(today, -6), '서면 경고서 교부, 수령 서명 받음', addDays(today, 4)),
+      );
     }
   }
 
@@ -45,18 +44,16 @@ export async function seedCases(db: D1Database): Promise<void> {
     const confirm = addDays(gone.dropped_at, 1);
     const lt = leaveType(confirm, rosterDue(gone.start_date, gone.end_date).due);
     const reason = `${gone.drop_reason ?? '개인 사정'}. 전화 상담으로 수강 지속 의사 없음 확인`;
-    const k = await db
-      .prepare(
-        "INSERT INTO cases (tenant_id, course_id, trainee_id, kind, ground, ground_text, cause_date, state, outcome, prev_status, opened_by, created_at, closed_at) VALUES (1, ?, ?, 'withdrawal', 'voluntary', ?, ?, '종결', ?, '수강중', 3, ?, ?) RETURNING id",
-      )
-      .bind(gone.course_id, gone.id, reason, confirm, lt, `${confirm} 11:00:00`, `${addDays(confirm, 2)} 15:00:00`)
-      .first<{ id: number }>();
-    if (k) {
-      await db.batch([
-        step(k.id, 'confirm', confirm, reason),
-        step(k.id, 'status', gone.dropped_at, null),
-        step(k.id, 'hrd', addDays(confirm, 2), `HRD-Net ${lt === '수강철회' ? '수강철회' : '미수료(중도포기)'} 사유 입력 완료`),
-      ]);
-    }
+    stmts.push(
+      db
+        .prepare(
+          "INSERT INTO cases (id, tenant_id, course_id, trainee_id, kind, ground, ground_text, cause_date, state, outcome, prev_status, opened_by, created_at, closed_at) VALUES (2, 1, ?, ?, 'withdrawal', 'voluntary', ?, ?, '종결', ?, '수강중', 3, ?, ?)",
+        )
+        .bind(gone.course_id, gone.id, reason, confirm, lt, `${confirm} 11:00:00`, `${addDays(confirm, 2)} 15:00:00`),
+      step(2, 'confirm', confirm, reason),
+      step(2, 'status', gone.dropped_at, null),
+      step(2, 'hrd', addDays(confirm, 2), `HRD-Net ${lt === '수강철회' ? '수강철회' : '미수료(중도포기)'} 사유 입력 완료`),
+    );
   }
+  if (stmts.length) await db.batch(stmts);
 }

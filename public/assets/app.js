@@ -17,6 +17,18 @@
       });
     });
 
+    // File size check before upload, so a large phone photo gets a clear message instead of a failed request
+    document.querySelectorAll('input[type=file][data-max]').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var max = Number(inp.getAttribute('data-max')) || 0;
+        var f = inp.files && inp.files[0];
+        if (f && max && f.size > max) {
+          window.alert('파일 용량 초과: ' + (f.size / 1048576).toFixed(1) + 'MB. 최대 ' + Math.round(max / 1048576) + 'MB까지 제출 가능');
+          inp.value = '';
+        }
+      });
+    });
+
     // Mobile menu
     document.querySelectorAll('[data-toggle]').forEach(function (btn) {
       btn.addEventListener('click', function () {

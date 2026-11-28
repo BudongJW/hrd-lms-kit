@@ -68,6 +68,24 @@ const ctx = { waitUntil: (p: Promise<unknown>) => void p.catch((e) => console.er
 
 const app = new Hono();
 
+// Requests over the 4 MB body limit get a 413 page. The body is read and thrown away first: answering while
+// the browser is still uploading and then closing makes it show a connection error instead of the message.
+// Bodies over 64 MB are not worth draining; those connections are simply closed.
+const MAX_BODY = 4 * 1024 * 1024;
+const MAX_DRAIN = 64 * 1024 * 1024;
+app.use('*', async (c, next) => {
+  const len = Number(c.req.header('content-length') ?? 0);
+  if (len > MAX_BODY) {
+    if (len > MAX_DRAIN || !c.req.raw.body) return c.text('요청 용량 초과 (최대 4MB)', 413, { Connection: 'close' });
+    const reader = c.req.raw.body.getReader();
+    while (!(await reader.read()).done) {
+      /* discard */
+    }
+    return c.text('요청 용량 초과 (최대 4MB)', 413);
+  }
+  await next();
+});
+
 // Static files, with the same headers public/_headers gives them on Cloudflare
 app.use('/assets/*', async (c, next) => {
   await next();

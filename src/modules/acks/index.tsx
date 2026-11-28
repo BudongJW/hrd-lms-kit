@@ -16,7 +16,7 @@ import { dateLabel, isDate, str, toCsv } from '../../lib/util';
 import type { AppEnv, Ctx } from '../../types';
 import { Badge, Card, CourseSelect, Empty, Field, Logo, Public, Select, Shell } from '../../views/ui';
 import { defineModule } from '../types';
-import { ACCEPT, readFile } from '../evidence';
+import { ACCEPT, MAX_UPLOAD, readFile } from '../evidence';
 import { saveFile } from '../evidence/store';
 import { DOC_KINDS, docHash, templates } from './templates';
 
@@ -193,7 +193,7 @@ admin.get('/acks', need('trainee.read', 'acks'), async (c) => {
               <Select name="agreed" options={[['1', '확인 또는 동의'], ['0', '미동의']]} />
             </Field>
             <Field label="서명본 스캔 (선택)" hint="PDF, JPG, PNG, HEIC, 최대 3MB">
-              <input type="file" name="file" accept={ACCEPT} disabled={isDemo(c)} />
+              <input type="file" name="file" accept={ACCEPT} data-max={MAX_UPLOAD} disabled={isDemo(c)} />
             </Field>
             <div class="form-actions wide">
               <button class="btn sm">기록</button>
@@ -322,14 +322,18 @@ admin.post('/acks/docs/defaults', need('trainee.write', 'acks'), async (c) => {
 
 /** Creates the five starting documents for a tenant (also used by the demo seed) */
 export async function insertDefaults(db: D1Database, tenantId: number, policy: { dropTotalRate: number; dropPeriodRate: number; lateToAbsent: number }, createdAt?: string) {
+  // One batch: insert the five, then point each new row's family at itself
+  const stmts: D1PreparedStatement[] = [];
   for (const t of templates(policy)) {
     const hash = await docHash(t.title, t.body);
-    const row = await db
-      .prepare(`INSERT INTO ack_docs (tenant_id, family, course_id, kind, title, body, version, hash, consent, created_at) VALUES (?, 0, NULL, ?, ?, ?, 1, ?, ?, COALESCE(?, datetime('now'))) RETURNING id`)
-      .bind(tenantId, t.kind, t.title, t.body, hash, t.consent ? 1 : 0, createdAt ?? null)
-      .first<{ id: number }>();
-    await db.prepare('UPDATE ack_docs SET family = id WHERE id = ?').bind(row!.id).run();
+    stmts.push(
+      db
+        .prepare(`INSERT INTO ack_docs (tenant_id, family, course_id, kind, title, body, version, hash, consent, created_at) VALUES (?, 0, NULL, ?, ?, ?, 1, ?, ?, COALESCE(?, datetime('now')))`)
+        .bind(tenantId, t.kind, t.title, t.body, hash, t.consent ? 1 : 0, createdAt ?? null),
+    );
   }
+  stmts.push(db.prepare('UPDATE ack_docs SET family = id WHERE tenant_id = ? AND family = 0').bind(tenantId));
+  await db.batch(stmts);
 }
 
 admin.post('/acks/docs', need('trainee.write', 'acks'), async (c) => {

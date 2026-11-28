@@ -119,7 +119,7 @@ const Head: FC<{ c: Ctx; title: string }> = ({ c, title }) => {
       ) : null}
       <link rel="stylesheet" href="/assets/app.css?v=7" />
       <style dangerouslySetInnerHTML={{ __html: brandCss(c) }} />
-      <script src="/assets/app.js?v=2" defer></script>
+      <script src="/assets/app.js?v=3" defer></script>
       {c.get('demo') ? (
         <>
           <link rel="stylesheet" href="/assets/tour.css?v=1" />

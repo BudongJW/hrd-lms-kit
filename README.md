@@ -146,6 +146,7 @@ npm run dev:demo    # with synthetic demo data
 npm run dev         # empty, starts from the setup screen
 npm test            # unit tests
 npm run build:node && npm start   # the self-hosted server on http://localhost:8080 (SQLite in ./data)
+node tools/e2e/run.mjs <url> <e2e-creds.json> setup|run   # end-to-end check of an empty non-demo instance (see the file header)
 ```
 
 ## 6. Project layout

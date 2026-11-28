@@ -40,18 +40,19 @@ export async function seedEvidence(db: D1Database): Promise<void> {
     }),
   );
 
-  for (const it of items) {
-    const row = await db
+  // One batch with explicit ids (the tables were just emptied): keeps the reseed within D1's per-request query budget
+  const stmts = items.flatMap((it, i) => [
+    db
       .prepare(
-        `INSERT INTO evidence_files (tenant_id, trainee_id, course_id, owner_type, owner_id, title, related_date, filename, mime, size, sha256, storage, storage_key,
+        `INSERT INTO evidence_files (id, tenant_id, trainee_id, course_id, owner_type, owner_id, title, related_date, filename, mime, size, sha256, storage, storage_key,
            status, review_note, health, consent_at, by_trainee, purge_after, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'image/png', ?, ?, 'db', '', ?, ?, ?, ?, ?, date('now', '+5 years'), datetime('now', ?)) RETURNING id`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'image/png', ?, ?, 'db', '', ?, ?, ?, ?, ?, date('now', '+5 years'), datetime('now', ?))`,
       )
       .bind(
-        it.tenant, it.trainee, it.course, it.owner, it.ownerId, it.title, it.date, `${it.title}.png`, bytes.length, hash,
-        it.status, it.note, it.health, it.health ? new Date().toISOString() : null, it.byTrainee, `-${items.indexOf(it) * 7} hours`,
-      )
-      .first<{ id: number }>();
-    if (row) await db.prepare('INSERT INTO evidence_chunks (file_id, seq, data) VALUES (?, 0, ?)').bind(row.id, buf).run();
-  }
+        i + 1, it.tenant, it.trainee, it.course, it.owner, it.ownerId, it.title, it.date, `${it.title}.png`, bytes.length, hash,
+        it.status, it.note, it.health, it.health ? new Date().toISOString() : null, it.byTrainee, `-${i * 7} hours`,
+      ),
+    db.prepare('INSERT INTO evidence_chunks (file_id, seq, data) VALUES (?, 0, ?)').bind(i + 1, buf),
+  ]);
+  if (stmts.length) await db.batch(stmts);
 }

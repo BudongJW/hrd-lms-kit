@@ -14,7 +14,7 @@ import type { AppEnv, Course, Ctx, Trainee } from '../../types';
 import { Badge, Card, Empty, Field, Logo, Shell } from '../../views/ui';
 import { rosterDue } from '../deadlines/rules';
 import { defineModule } from '../types';
-import { ACCEPT } from '../evidence';
+import { ACCEPT, MAX_UPLOAD } from '../evidence';
 import {
   GROUNDS, KINDS, appealDeadline, closesCase, discretionaryAllowed, finalOutcome, leaveType, mandatoryCause, mandatoryDismissalDate, nextStep,
   type CaseKind, type StepDef,
@@ -482,7 +482,7 @@ admin.get('/cases/:id', need('trainee.write', 'cases'), async (c) => {
                 <input type="hidden" name="owner_id" value={String(k.id)} />
                 <input type="hidden" name="back" value={`/admin/cases/${k.id}`} />
                 <input name="title" maxlength={60} required placeholder="서류명 (예: 경고서 수령 확인)" aria-label="서류명" />
-                <input type="file" name="file" accept={ACCEPT} required disabled={isDemo(c)} aria-label="파일" />
+                <input type="file" name="file" accept={ACCEPT} data-max={MAX_UPLOAD} required disabled={isDemo(c)} aria-label="파일" />
                 <button class="btn sm" disabled={isDemo(c)}>
                   증빙 등록
                 </button>

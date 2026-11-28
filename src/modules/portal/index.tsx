@@ -10,7 +10,7 @@ import { Badge, Card, Empty, Field, Meter, Public, Select, Stat } from '../../vi
 import { defineModule } from '../types';
 import { courseOptions, csvResponse, readUpload, safeBack } from '../../lib/http';
 import { ipAllowed, me } from '../../lib/portal';
-import { ACCEPT, HealthConsent } from '../evidence';
+import { ACCEPT, HealthConsent, MAX_UPLOAD } from '../evidence';
 import { pendingCount } from '../acks';
 
 const portal = new Hono<AppEnv>();
@@ -197,7 +197,7 @@ portal.get('/', async (c) => {
               {evidence ? (
                 <>
                   <Field label="증빙 파일" hint={c.get('demo') ? '데모 환경에서는 파일 첨부 불가' : 'PDF, JPG, PNG, HEIC (사진 촬영본 가능), 최대 3MB. 나중에 제출해도 됨'}>
-                    <input type="file" name="file" accept={ACCEPT} disabled={c.get('demo')} />
+                    <input type="file" name="file" accept={ACCEPT} data-max={MAX_UPLOAD} disabled={c.get('demo')} />
                   </Field>
                   <HealthConsent />
                 </>

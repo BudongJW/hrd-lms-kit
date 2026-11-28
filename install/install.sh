@@ -179,6 +179,10 @@ cat > Caddyfile <<'HRD_CADDY'
 
 {$DOMAIN} {
 	encode zstd gzip
+	# Abuse cap at the proxy. The app itself allows 4 MB and answers larger uploads with a message
+	request_body {
+		max_size 10MB
+	}
 	reverse_proxy app:8080
 }
 HRD_CADDY

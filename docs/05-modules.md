@@ -212,6 +212,30 @@ npx wrangler r2 bucket create hrd-lms-evidence
 
 New uploads go to R2; files already in the database keep working. Keep the bucket private (no public access, no custom domain).
 
+### Platform limits and how files fit them
+
+| Limit | Value | Source | How the module stays inside it |
+|---|---|---|---|
+| D1 row or BLOB size | 2,000,000 bytes | [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) | Files are split into 512 KB chunks |
+| D1 database size | 500 MB (Free), 10 GB (Paid) | same | Use R2 for larger volumes |
+| D1 queries per Worker request | 50 (Free), 1,000 (Paid) | same | An upload makes about 10 calls; chunk deletes and purges run as one batch; the demo reseed was batched down to about 20 calls |
+| D1 BLOB type when read | plain `Array` of numbers | [D1 Worker API, type conversion](https://developers.cloudflare.com/d1/worker-api/) | `getBytes` accepts `Array`, `ArrayBuffer` and `Uint8Array` (the self-hosted SQLite returns the last) |
+| R2 `delete()` | up to 1,000 keys per call | [R2 Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/) | Purges delete in groups well under that |
+| Request body | 4 MB in the app | `src/index.tsx` | 3 MB per file, checked in the browser first; the self-hosted server reads and discards larger bodies before answering 413 so the browser shows the message instead of a connection error; Caddy caps bodies at 10 MB |
+
+### Browser display of PDF files
+
+Evidence files are served with their own policy, `default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; object-src 'self'; frame-ancestors 'none'`, instead of the site-wide one.
+
+- Chrome 158 shows the PDF under every policy tried, including `sandbox` (checked with `tools/e2e/pdf-viewer.mjs`). Older Chrome builds failed under `sandbox` ([Chromium issue 413851](https://groups.google.com/a/chromium.org/g/chromium-bugs/c/z5hA0H6LFws))
+- Safari 14 refused PDFs under `default-src 'none'` unless `object-src 'self'` was allowed; fixed in later Safari ([WebKit bug 223576](https://bugs.webkit.org/show_bug.cgi?id=223576)). The file policy allows `object-src 'self'`
+- Firefox's PDF.js was blocked by the page's `script-src` until Firefox 77 ([Mozilla bug 1582115](https://bugzilla.mozilla.org/show_bug.cgi?id=1582115)); a `base-uri` directive still caused trouble afterwards (bug 1638826). The file policy has no `base-uri`
+- HEIC files download instead of opening, because browsers other than Safari cannot show them
+
+### Checked end to end
+
+`tools/e2e/run.mjs` drives a real (non-demo) instance through setup, staff and trainee uploads (3 MB multi-chunk PNG, PDF, HEIC, disguised HTML, oversize), health-data consent, review and resubmission, notices, a privacy request and export, legal holds, an open case blocking destruction, destruction itself and trainee deletion. It passed (39 checks) on `wrangler dev` with D1, on the self-hosted Node server with SQLite, and with a local R2 bucket bound (files stored and read from R2, deleted from R2 when the trainee is deleted).
+
 ## 10. Dropout and dismissal cases (`cases`)
 
 Each case follows fixed steps in order. Nothing changes a trainee's status on its own: the 학적 변경 step does it when staff record it.

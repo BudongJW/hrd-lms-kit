@@ -43,6 +43,7 @@ export type EvidenceRow = {
   cohort?: string;
 };
 
+export const MAX_UPLOAD = String(MAX_FILE_BYTES);
 export const ACCEPT = '.pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic';
 const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`);
 
@@ -361,7 +362,7 @@ export async function TraineeEvidence({ c, traineeId }: { c: Ctx; traineeId: num
             <input type="date" name="related_date" />
           </Field>
           <Field label="파일" hint="PDF, JPG, PNG, HEIC, 최대 3MB">
-            <input type="file" name="file" accept={ACCEPT} required disabled={demo} />
+            <input type="file" name="file" accept={ACCEPT} data-max={MAX_UPLOAD} required disabled={demo} />
           </Field>
           <div class="wide checks">
             <label class="check">
@@ -420,7 +421,7 @@ portal.get('/evidence', async (c) => {
                 </div>
                 <form method="post" action="/me/evidence" enctype="multipart/form-data" class="inline-upload">
                   <input type="hidden" name="replaces" value={String(e.id)} />
-                  <input type="file" name="file" accept={ACCEPT} required disabled={demo} aria-label={`${e.title} 다시 제출`} />
+                  <input type="file" name="file" accept={ACCEPT} data-max={MAX_UPLOAD} required disabled={demo} aria-label={`${e.title} 다시 제출`} />
                   <button class="btn sm" disabled={demo}>
                     다시 제출
                   </button>
@@ -445,7 +446,7 @@ portal.get('/evidence', async (c) => {
               <input name="title" maxlength={60} required placeholder="예: 예비군 소집 통지서" />
             </Field>
             <Field label="파일" hint="PDF, JPG, PNG, HEIC (사진 촬영본 가능), 최대 3MB">
-              <input type="file" name="file" accept={ACCEPT} required disabled={demo} />
+              <input type="file" name="file" accept={ACCEPT} data-max={MAX_UPLOAD} required disabled={demo} />
             </Field>
             <HealthConsent />
             <button class="btn" disabled={demo}>

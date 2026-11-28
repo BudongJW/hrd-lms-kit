@@ -119,7 +119,8 @@ export async function purgeFiles(env: Env, where: string, args: (string | number
   const { results } = await env.DB.prepare(`SELECT id, storage, storage_key FROM evidence_files WHERE ${where}`).bind(...args).all<FileRow>();
   if (!results.length) return 0;
   const r2 = results.filter((f) => f.storage === 'r2').map((f) => f.storage_key);
-  if (r2.length && env.FILES) await env.FILES.delete(r2);
+  // R2 deletes up to 1,000 keys per call
+  if (env.FILES) for (let i = 0; i < r2.length; i += 500) await env.FILES.delete(r2.slice(i, i + 500));
   const ids = results.map((f) => f.id);
   for (let i = 0; i < ids.length; i += 50) {
     const part = ids.slice(i, i + 50);
