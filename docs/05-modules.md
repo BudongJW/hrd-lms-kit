@@ -42,6 +42,7 @@ The registry then:
 | `applicants` | optional | Public course listing, online application, selection, enrollment | `trainees` | `applicants` |
 | `counseling` | optional | Counseling log | `trainees` | `counseling` |
 | `leaves` | optional | Leave requests (trainee) and approval as excused attendance | `attendance` | `leave_requests` |
+| `evidence` | optional | Evidence files for leave, attendance corrections, employment and dismissal cases; review inbox, audited viewing (see section 9) | `trainees` | `evidence_files`, `evidence_chunks` |
 | `allowance` | optional | Unit-period rates, training allowance, special allowance, payment list | `attendance` | |
 | `assessments` | optional | Assessment items, weights, scores | `trainees` | `assessments`, `scores` |
 | `completion` | optional | Completion judgement, bulk update, certificates (works without `assessments`) | `attendance` | |
@@ -176,4 +177,35 @@ Internal attendance for the institution's own online lectures. It does not repor
 - After the window closes, staff can record 결석 for trainees who did not finish ("인정 기간 종료 미이수자 결석 처리")
 - Rules come from 국민내일배움카드 운영규정 제19조③, 사업주 직업능력개발훈련 지원규정 제11조 (1일 8시간) and common university e-class practice (90%, one-week late window). Institutions set their own values per lecture
 - Demo videos: `tools/video/make_demo_lectures.py` renders the three sample lectures in `public/assets/media`
+
+## 9. Evidence files (`evidence`)
+
+Proof documents that the regulations require institutions to check and keep: leave reasons (국민내일배움카드 운영규정 별표3), manual attendance corrections (제34조④), employment (제40조③) and dismissal cases.
+
+| Item | Behavior |
+|---|---|
+| Who uploads | Trainees from the portal (with a leave request or on the 제출 서류 page); staff from the trainee page |
+| Formats | PDF, JPG, PNG, HEIC, up to 3 MB. The type is read from the file's first bytes; renamed files of other types are refused |
+| Review | 증빙 서류 inbox with 승인, 보완 요청 and 반려 (a reason is required for the last two). A trainee answers a 보완 요청 by uploading a new version; the old one stays as 대체 |
+| Health data | Medical certificates need a separate consent tick (개인정보 보호법 제23조). Each view is logged as `evidence.view.health` |
+| Access | Staff with personal-data permission (instructors cannot open files). Trainees see only their own. Every staff view writes the audit log |
+| Serving | Only through `/admin/evidence/:id/file` and `/me/evidence/:id/file`, `no-store`, `nosniff`, a file-only content security policy; HEIC downloads because browsers cannot show it |
+| Retention | `purge_after` is set to 5 years after upload (제58조). Deleting a trainee or an employment record deletes its files |
+| Storage | In the database in 512 KB chunks by default (D1, or the SQLite file in the data folder when self-hosted). Bind an R2 bucket as `FILES` to store files there instead |
+| Demo | Uploads are switched off on the public demo; sample documents are seeded so review can be tried |
+
+### Storing files in R2
+
+The database is fine for a small institution, but D1's free plan caps a database at 500 MB. For larger volumes:
+
+```bash
+npx wrangler r2 bucket create hrd-lms-evidence
+```
+
+```jsonc
+// wrangler.jsonc
+"r2_buckets": [{ "binding": "FILES", "bucket_name": "hrd-lms-evidence" }]
+```
+
+New uploads go to R2; files already in the database keep working. Keep the bucket private (no public access, no custom domain).
 

@@ -10,6 +10,7 @@ import { addDays, trainingDays, weekday } from '../lib/rules';
 import { todayKST } from '../lib/util';
 import { hasTable, INSTALLED_TABLES } from '../modules';
 import { emptyBitmap, encodeBitmap, markRange, percent } from '../modules/lectures/progress';
+import { seedEvidence } from '../modules/evidence/seed';
 
 export const DEMO_ACCOUNTS = [
   { login_id: 'demo-admin', label: '기관 관리자', org: '한빛디지털훈련원', desc: '전체 메뉴, 화이트라벨, 권한 설정' },
@@ -454,4 +455,5 @@ export async function seedDemo(db: D1Database): Promise<void> {
     db.prepare("INSERT INTO meta (key, value) VALUES ('demo_seeded_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(today),
   );
   await db.batch(stmts);
+  await seedEvidence(db);
 }

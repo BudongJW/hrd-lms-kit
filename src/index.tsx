@@ -39,6 +39,13 @@ app.use('*', botGuard);
 const TURNSTILE = 'https://challenges.cloudflare.com';
 // YouTube player for the video lecture module (iframe API script and the privacy-enhanced embed)
 const YOUTUBE = ['https://www.youtube.com', 'https://www.youtube-nocookie.com'];
+// Evidence files (PDF and images) get a policy that lets the browser's PDF viewer run and nothing else.
+// Registered before secureHeaders so it runs after it on the way out and replaces its policy.
+app.use('*', async (c, next) => {
+  await next();
+  if (/^\/(admin|me)\/evidence\/\d+\/file$/.test(c.req.path) && c.res.status === 200)
+    c.res.headers.set('Content-Security-Policy', "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; object-src 'self'; frame-ancestors 'none'");
+});
 app.use(
   '*',
   secureHeaders({

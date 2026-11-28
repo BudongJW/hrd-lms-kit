@@ -27,6 +27,8 @@ export interface Env {
   /** Workers rate limiting bindings (optional) */
   RL_AUTH?: RateLimit;
   RL_WRITE?: RateLimit;
+  /** R2 bucket for evidence files (optional; without it files are stored in the database) */
+  FILES?: R2Bucket;
 }
 
 export interface Tenant {

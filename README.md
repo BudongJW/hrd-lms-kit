@@ -38,6 +38,7 @@ Open-source LMS template for the administrative side of government-funded vocati
 |  | Attendance import | Bulk import of HRD-Net e-attendance CSV, disambiguation by birth date |
 |  | Leave requests | Trainee requests, approval marks the day as excused |
 |  | Manual entry ledger | Printable ledger of manually corrected attendance |
+|  | Evidence files | Trainees attach proof (PDF, photos) to leave requests; staff approve, reject or ask for more; every view logged; 5-year retention |
 |  | Video lectures | Lectures in the trainee portal; seconds actually played are checked on the server (no skipping ahead, rate cap, hidden-tab rule, one session, 8-hour daily cap) and a finished training day is recorded as attendance, with a per-heartbeat evidence log |
 | Administration | Deadline board | Start report, roster, attendance input requests, status changes, completion report, survey and employment entry deadlines per course, with D-day and completion records |
 | Allowances | Training allowance | Attendance rate per unit period, eligibility, training allowance and special allowance, payment list CSV |

@@ -33,6 +33,7 @@ import protect from './protect';
 import download from './download';
 import lectures from './lectures';
 import deadlines from './deadlines';
+import evidence from './evidence';
 
 const ALL_MODULES: ModuleDef[] = [
   // Core (always on)
@@ -49,6 +50,7 @@ const ALL_MODULES: ModuleDef[] = [
   applicants,
   counseling,
   leaves,
+  evidence,
   allowance,
   assessments,
   completion,

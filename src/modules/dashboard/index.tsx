@@ -31,7 +31,7 @@ admin.get('/', async (c) => {
   );
   const isTrainingToday = statsList.some((s) => s.days.includes(t0));
 
-  const [leaves, recruit, notices] = await Promise.all([
+  const [leaves, recruit, notices, evidence] = await Promise.all([
     mod(c, 'leaves') ? db.prepare("SELECT COUNT(*) AS n FROM leave_requests WHERE tenant_id = ? AND status = '신청'").bind(tid(c)).first<{ n: number }>() : Promise.resolve(null),
     mod(c, 'applicants')
       ? db
@@ -42,6 +42,9 @@ admin.get('/', async (c) => {
     mod(c, 'notices')
       ? db.prepare('SELECT id, title, created_at FROM notices WHERE tenant_id = ? ORDER BY pinned DESC, created_at DESC LIMIT 5').bind(tid(c)).all<{ id: number; title: string; created_at: string }>()
       : Promise.resolve({ results: [] as { id: number; title: string; created_at: string }[] }),
+    mod(c, 'evidence') && can(c, 'pii.read')
+      ? db.prepare("SELECT COUNT(*) AS n FROM evidence_files WHERE tenant_id = ? AND status = '제출' AND storage != 'pending'").bind(tid(c)).first<{ n: number }>()
+      : Promise.resolve(null),
   ]);
 
   // Missing training logs (last 30 days)
@@ -72,6 +75,7 @@ admin.get('/', async (c) => {
         />
         <Stat label="중도탈락 위험" value={`${risks.length}명`} tone={risks.length ? 'warn' : ''} note="출석률 또는 연속 결석 기준" />
         {mod(c, 'leaves') ? <Stat label="공가 승인 대기" value={`${leaves?.n ?? 0}건`} tone={leaves?.n ? 'warn' : ''} href="/admin/leaves" /> : null}
+        {evidence ? <Stat label="증빙 검토 대기" value={`${evidence.n}건`} tone={evidence.n ? 'warn' : ''} href="/admin/evidence" /> : null}
         {mod(c, 'applicants') ? <Stat label="서류 검토 대기" value={`${recruit?.n ?? 0}명`} href="/admin/applicants" /> : null}
         {mod(c, 'logs') ? <Stat label="훈련일지 미작성" value={`${missingLogs}일`} tone={missingLogs ? 'warn' : ''} note="최근 30일" href="/admin/logs" /> : null}
       </div>

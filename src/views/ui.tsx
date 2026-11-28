@@ -27,6 +27,8 @@ const MSG: Record<string, string> = {
   applied_form: '지원서가 접수되었음',
   mfa_off: '2단계 인증이 해제되었음',
   mfa_reset: '2단계 인증이 초기화되었음. 다음 로그인 후 다시 설정 필요',
+  uploaded: '제출되었음',
+  more: '보완 요청 처리되었음',
 };
 
 const ERR: Record<string, string> = {
@@ -51,6 +53,11 @@ const ERR: Record<string, string> = {
   empty: '반영할 자료가 없음',
   password: '비밀번호는 8자 이상, 영문과 숫자를 포함해야 함',
   closed: '접수 기간이 아님',
+  note: '반려 또는 보완 요청 사유 입력 필요',
+  consent: '건강 정보가 포함된 서류는 별도 동의 후 제출 가능',
+  nofile: '첨부 파일이 없음',
+  filesize: '파일 용량 초과 (최대 3MB)',
+  filetype: 'PDF, JPG, PNG, HEIC 파일만 제출 가능',
 };
 
 export const Flash: FC<{ c: Ctx }> = ({ c }) => {
@@ -100,7 +107,7 @@ const Head: FC<{ c: Ctx; title: string }> = ({ c, title }) => {
           href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
         />
       ) : null}
-      <link rel="stylesheet" href="/assets/app.css?v=3" />
+      <link rel="stylesheet" href="/assets/app.css?v=4" />
       <style dangerouslySetInnerHTML={{ __html: brandCss(c) }} />
       <script src="/assets/app.js?v=2" defer></script>
       {c.get('demo') ? (
@@ -354,6 +361,9 @@ const TONE: Record<string, string> = {
   신청: 'y',
   승인: 'g',
   반려: 'r',
+  제출: 'b',
+  보완요청: 'y',
+  대체: 'n',
   접수: 'n',
   서류합격: 'b',
   최종합격: 'g',

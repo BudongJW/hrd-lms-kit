@@ -9,6 +9,8 @@ import { dateLabel, findCol, float, isDate, maskBirth, maskPhone, normDate, pars
 import type { AppEnv, Course, Ctx, Trainee } from '../../types';
 import { Badge, Card, Confirm, CourseSelect, Empty, Field, Meter, Select, Shell, Stat } from '../../views/ui';
 import { defineModule } from '../types';
+import { hasTable } from '../index';
+import { purgeFiles } from '../evidence';
 import { courseOptions, csvResponse, readUpload, safeBack } from '../../lib/http';
 import { ipAllowed, me } from '../../lib/portal';
 
@@ -164,7 +166,11 @@ admin.post('/employment', need('employment.write', 'employment'), async (c) => {
 admin.post('/employment/:tid/delete', need('employment.write', 'employment'), async (c) => {
   const f = await c.req.parseBody();
   const t = await getTrainee(c, c.req.param('tid'));
-  if (t) await c.env.DB.prepare('DELETE FROM employment WHERE trainee_id = ? AND tenant_id = ?').bind(t.id, tid(c)).run();
+  if (t) {
+    await c.env.DB.prepare('DELETE FROM employment WHERE trainee_id = ? AND tenant_id = ?').bind(t.id, tid(c)).run();
+    // The employment record's evidence goes with it
+    if (hasTable('evidence_files')) await purgeFiles(c.env, "trainee_id = ? AND tenant_id = ? AND owner_type = 'employment'", [t.id, tid(c)]);
+  }
   await audit(c, 'employment.delete', t?.name ?? '');
   return go(c, `/admin/employment?course=${str(f.course, 10)}`, 'deleted');
 });

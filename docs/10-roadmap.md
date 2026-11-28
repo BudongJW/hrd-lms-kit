@@ -9,28 +9,22 @@ Gaps found by comparing the kit with open-source LMSs (Moodle, Canvas, Open edX,
 | Video lecture attendance with server-side progress checks | `lectures` | 운영규정 제19조③ and 사업주훈련 지원규정 제11조 (1일 8시간), university e-class practice (90%, late window) |
 | Administrative deadline board | `deadlines` | 운영규정 제29조, 제32조①, 제33조②, 제34조④, 제35조, 제38조, 제40조 |
 | Staff two-step login (TOTP), admin IP allow list, idle logout | core (`site`, settings) | 개인정보의 안전성 확보조치 기준 제6조 |
+| Evidence attachments: trainee and staff upload, review inbox (approve, reject, ask for more), audited viewing, health-data consent, 5-year purge date | `evidence` | 운영규정 별표3, 제34조④, 제40조③, 제58조; 개인정보 보호법 제23조 |
 
 ## Must (next)
 
-### 1. Evidence attachments
-- Upload on leave requests (portal and admin), manual attendance entries, employment records, dismissal cases and schedule-change requests; an evidence inbox with approve, reject and request-more actions
-- Storage: R2 on Cloudflare, the data folder on self-hosted servers; files only through an authorized route that writes the audit log
-- PDF, JPG, PNG and HEIC only; per-file retention class; purging a record purges its files
-- Medical certificates are health data: separate consent, 2-year access logs
-- Basis: 운영규정 별표3 (공가 증빙), 제34조④, 제40조③, 제42조④, 제58조 (5-year retention)
-
-### 2. Dropout and dismissal case workflow
+### 1. Dropout and dismissal case workflow
 - Opens a case from the existing rules (absence 50% or more within a unit period of 14+ days, total over 20%) or manually for conduct
 - Steps, in order: warning letter (discretionary cases), improvement deadline, decision, notice, 3-day appeal window, status change, HRD-Net entry checklist with reason code
 - Never changes status automatically; a successful appeal reverts it; leaving within the roster window is 수강철회, not dismissal
 - Basis: 운영규정 제35조②~④, 제38조②
 
-### 3. Written notices and acknowledgements
+### 2. Written notices and acknowledgements
 - Versioned notice pack per course: dismissal rules, Form 20 consent items, survey and last-month allowance notice, safety and insurance information, institution rules
 - Trainees acknowledge in the portal (time, IP, version hash) or staff upload a signed paper copy; every version stays linked to who signed it
 - Basis: 운영규정 제35조④, 제57조
 
-### 4. Retention, purge and privacy requests
+### 3. Retention, purge and privacy requests
 - One retention period per record class (attendance and evidence 5 years, access logs 1 to 2 years, permission logs 3 years); a nightly list of records due; approval by the privacy officer; destruction log
 - Privacy request log (access, correction, deletion, suspension) with the 10-day due date and a per-person export
 - Legal hold blocks purging; statistics keep anonymized counts

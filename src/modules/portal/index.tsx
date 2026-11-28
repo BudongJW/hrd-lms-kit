@@ -10,6 +10,7 @@ import { Badge, Card, Empty, Field, Meter, Public, Select, Stat } from '../../vi
 import { defineModule } from '../types';
 import { courseOptions, csvResponse, readUpload, safeBack } from '../../lib/http';
 import { ipAllowed, me } from '../../lib/portal';
+import { ACCEPT, HealthConsent } from '../evidence';
 
 const portal = new Hono<AppEnv>();
 
@@ -56,6 +57,10 @@ portal.get('/', async (c) => {
   const isDay = td.includes(t0) || (c.get('demo') && t.status === '수강중');
   const periods = unitPeriods(course.start_date, course.end_date).filter((p) => p.from <= t0);
   const showAllowance = mod(c, 'allowance') && !t.allowance_excluded;
+  const evidence = mod(c, 'evidence');
+  const more = evidence
+    ? ((await db.prepare("SELECT COUNT(*) AS n FROM evidence_files WHERE trainee_id = ? AND status = '보완요청'").bind(t.id).first<{ n: number }>())?.n ?? 0)
+    : 0;
   return c.html(
     <Public c={c} title={`${T.trainee} 포털`} wide>
       <div class="portal-head">
@@ -171,18 +176,32 @@ portal.get('/', async (c) => {
       <div class="grid2">
         {mod(c, 'leaves') ? (
           <Card title="공가(출석 인정) 신청">
-            <form method="post" action="/me/leave" class="stack">
+            <form method="post" action="/me/leave" class="stack" enctype="multipart/form-data">
               <Field label="대상일">
                 <input type="date" name="date" required min={course.start_date} max={course.end_date} />
               </Field>
               <Field label="사유">
                 <Select name="kind" options={LEAVE_KINDS} />
               </Field>
-              <Field label="내용 및 증빙" hint="증빙서류 원본은 운영팀에 별도 제출">
+              <Field label="내용" hint={evidence ? undefined : '증빙서류 원본은 운영팀에 별도 제출'}>
                 <input name="reason" maxlength={200} required />
               </Field>
+              {evidence ? (
+                <>
+                  <Field label="증빙 파일" hint={c.get('demo') ? '데모 환경에서는 파일 첨부 불가' : 'PDF, JPG, PNG, HEIC (사진 촬영본 가능), 최대 3MB. 나중에 제출해도 됨'}>
+                    <input type="file" name="file" accept={ACCEPT} disabled={c.get('demo')} />
+                  </Field>
+                  <HealthConsent />
+                </>
+              ) : null}
               <button class="btn">신청</button>
             </form>
+            {evidence ? (
+              <p class="small">
+                <a href="/me/evidence">제출 서류 보기</a>
+                {more ? <span class="tag y">보완 요청 {more}건</span> : null}
+              </p>
+            ) : null}
             {leaves.length ? (
               <table class="dense">
                 <tbody>

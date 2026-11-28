@@ -336,3 +336,29 @@ dl.kv dd { margin: 0; }
 .lecture-bar { position: relative; height: 10px; border-radius: 6px; background: var(--n-bg); }
 .lecture-bar span { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--brand); transition: width 0.4s; }
 .lecture-bar i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); }
+
+/* ---------- Evidence files ---------- */
+.tab-n { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: var(--n-bg); font-size: 12px; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.tabs a.on .tab-n { background: var(--surface); }
+.ev-links { display: flex; flex-direction: column; gap: 4px; }
+.ev-review > summary { list-style: none; display: inline-flex; }
+.ev-review > summary::-webkit-details-marker { display: none; }
+.ev-review[open] > form { width: 260px; margin-top: 8px; padding: 10px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; }
+.ev-review form textarea { width: 100%; }
+.ev-review .row-actions { margin-top: 8px; }
+tr.muted td { color: var(--muted); }
+details.consent { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; }
+details.consent summary { cursor: pointer; color: var(--muted); }
+details.consent[open] { display: flex; flex-direction: column; gap: 8px; }
+details.consent .check { align-items: flex-start; }
+details.consent .check input { margin-top: 3px; }
+.ev-todo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.ev-todo li { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.ev-todo li:last-child { border-bottom: 0; padding-bottom: 0; }
+.inline-upload { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.inline-upload input[type='file'] { max-width: 240px; }
+@media (max-width: 640px) {
+  .ev-review[open] > form { width: auto; min-width: 220px; }
+}
+.btn:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
+input[type='file']:disabled { opacity: 0.6; cursor: not-allowed; }

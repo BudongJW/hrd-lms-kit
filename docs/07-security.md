@@ -21,6 +21,7 @@ What the kit does out of the box, what you can switch on, and what it cannot do.
 | Privacy | No resident registration numbers. Birth dates and phone numbers are masked in lists. Personal-data views and exports are written to the audit log | `src/lib/util.ts`, `src/modules/logs` |
 | Public form | Honeypot field, 5 applications per IP per hour, optional Turnstile | `src/modules/applicants` |
 | First run | Setup screen requires `SETUP_TOKEN` and locks once a user exists | `src/modules/site` |
+| Evidence files | Type checked from file content (PDF, JPG, PNG, HEIC), 3 MB cap, served only through authorized routes with `no-store` and a file-only CSP, every staff view audited, separate consent for health data, no uploads on the public demo | `src/modules/evidence` |
 
 ## 2. Optional
 

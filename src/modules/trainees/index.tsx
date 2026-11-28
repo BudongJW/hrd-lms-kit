@@ -10,6 +10,7 @@ import type { AppEnv, Course, Ctx, Trainee } from '../../types';
 import { Badge, Card, Confirm, CourseSelect, Empty, Field, Meter, Select, Shell, Stat } from '../../views/ui';
 import { defineModule } from '../types';
 import { hasTable } from '../index';
+import { TraineeEvidence, purgeFiles } from '../evidence';
 import { courseOptions, csvResponse, readUpload, safeBack } from '../../lib/http';
 import { ipAllowed, me } from '../../lib/portal';
 
@@ -557,6 +558,7 @@ admin.get('/trainees/:id', need('trainee.read'), async (c) => {
           )}
         </Card>
       ) : null}
+      <TraineeEvidence c={c} traineeId={t.id} />
       <p class="muted small">{T.trainee} 개인정보 열람 기록은 감사 로그에 남음.</p>
     </Shell>,
   );
@@ -634,6 +636,7 @@ admin.post('/trainees/:id/delete', need('trainee.write'), async (c) => {
   const t = await getTrainee(c, c.req.param('id'));
   if (!t) return c.notFound();
   const db = c.env.DB;
+  if (hasTable('evidence_files')) await purgeFiles(c.env, 'trainee_id = ? AND tenant_id = ?', [t.id, tid(c)]);
   await db.batch([
     db.prepare('DELETE FROM attendance WHERE trainee_id = ?').bind(t.id),
     ...['counseling', 'scores', 'employment', 'leave_requests'].filter(hasTable).map((tb) => db.prepare(`DELETE FROM ${tb} WHERE trainee_id = ?`).bind(t.id)),

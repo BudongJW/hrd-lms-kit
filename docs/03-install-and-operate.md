@@ -122,6 +122,7 @@ npx wrangler d1 export hrd-lms-kit --remote --output=backup-20261128.sql
 ```
 
 - Attendance records and evidence must be kept for 5 years. Export at least monthly to internal storage
+- Evidence files stored in the database are part of the export. Files in an R2 bucket are not: copy the bucket separately (for example with `rclone` and an R2 API token)
 - Exports contain personal data. Encrypt and restrict access
 
 ## 7. Updating
