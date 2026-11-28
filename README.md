@@ -57,8 +57,9 @@ Open-source LMS template for the administrative side of government-funded vocati
 ### Calculation rules (KDT defaults, editable in the admin screen)
 
 - Attendance rate = (present + late + early leave + out + excused - converted absences) / scheduled days, rounded to one decimal
-- Three late arrivals, early leaves or outings in total count as one absence
+- Three late arrivals, early leaves or outings in total count as one absence. They are counted as occurrences, so a day that is both late and left early (지각&조퇴, as HRD-Net calls it) is two (운영규정 제34조②4호)
 - Attending less than 50% of the daily scheduled hours counts as an absence
+- A past day with a self check-in but no check-out counts as an absence (제34조② requires a check at the start and the end)
 - Unit period = one month from the course start date (Korean Civil Act Article 160 for month ends)
 - Training allowance: unit-period rate of 80% or more. KRW 10,000 per day up to KRW 200,000 for courses of 5+ hours per day, KRW 4,300 up to KRW 86,000 below 5 hours. Amounts under KRW 10 are truncated
 - Special allowance: rate by program type and region (for example AI Campus in the capital area KRW 10,000 per day up to KRW 200,000)
@@ -183,6 +184,7 @@ test/                unit tests
 - Customization guide: [Customization](docs/04-customization.md)
 - Pick features: [Modules](docs/05-modules.md)
 - Public-sector APIs: [Integrations](docs/06-integrations.md)
+- Other HRD-Net and 고용24 projects on GitHub, and what they taught this kit: [Related projects](docs/11-related-projects.md)
 - Security, search and crawlers: [Security](docs/07-security.md)
 - Next work and out-of-scope items: [Roadmap](docs/10-roadmap.md)
 - Server size, retention and hosting rules: [Server requirements](docs/08-server-requirements.md)

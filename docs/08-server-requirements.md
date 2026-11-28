@@ -141,7 +141,7 @@ All settings are environment variables (`.env` for Docker and Windows, `wrangler
 | Variable | Purpose |
 |---|---|
 | `SETUP_TOKEN` | One-time token for the first-run setup screen |
-| `POLICY_PRESET` | Allowance rules for the first institution: `kdt`, `ai-metro`, `ai-nonmetro`, `ai-depop`, `partner-metro`, `partner-nonmetro`, `card` |
+| `POLICY_PRESET` | Allowance rules for the first institution: `kdt`, `ai-metro`, `ai-nonmetro`, `ai-depop`, `partner-metro`, `partner-nonmetro`, `partner-depop`, `card` |
 | `MODULES` | Comma list of optional features to include; empty means all. Core features and dependencies are added automatically |
 | `DOMAIN`, `ACME_EMAIL`, `SITE_URL` | Public address and certificate notices |
 | `TRUST_PROXY` | `1` behind Caddy, nginx or a load balancer, so client addresses and HTTPS are read from `X-Forwarded-*` |

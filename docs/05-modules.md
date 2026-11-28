@@ -172,7 +172,7 @@ Internal attendance for the institution's own online lectures. It does not repor
 | Hidden tab | Earns nothing and pauses playback (can be allowed) | per lecture |
 | Real time | Credit per heartbeat is limited to elapsed wall time times the allowed rate, plus 3 s | server |
 | Daily cap | 8 hours of credited viewing per trainee per day | server |
-| Sessions | One active playback per trainee and lecture; a new start stops the old one | server |
+| Sessions | One active playback per trainee across all lectures; starting any lecture stops the others, so two lectures playing side by side cannot both earn credit | server |
 | Evidence | Every 15-second heartbeat: range, credited seconds, rate, hidden flag, IP; browser at start. CSV export per lecture | admin |
 
 - Video sources: MP4 or WebM URLs (R2, Cloudflare Stream downloads, an institution web server, or files under `public/assets`) or YouTube. YouTube's terms do not allow blocking player functions, so seeking and speed are not blocked there; only seconds actually played count

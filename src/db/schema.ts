@@ -8,8 +8,10 @@
  * ALTER statements to MIGRATIONS.
  */
 import { moduleTables } from '../modules';
+import { columnQuery, missingColumnStatements, parseCreate, type TableDef } from './columns';
 
-export const SCHEMA_VERSION = 1;
+// 2: columns missing from older databases are added automatically (src/db/columns.ts)
+export const SCHEMA_VERSION = 2;
 
 export const CORE_TABLES: string[] = [
   `CREATE TABLE IF NOT EXISTS meta (
@@ -98,13 +100,31 @@ export async function ensureSchema(db: D1Database): Promise<void> {
     return;
   }
   await db.batch(stmts.map((sql) => db.prepare(sql)));
+  // Existing tables do not get columns added to their CREATE statement later; add them now.
+  // One statement per table in a single batch (one D1 call). A failure is logged and never blocks requests;
+  // the signature is then left unsaved so the next start tries again.
+  let synced = true;
+  try {
+    const defs = stmts.map(parseCreate).filter((d): d is TableDef => !!d);
+    const res = await db.batch(defs.map((d) => db.prepare(columnQuery(d.table))));
+    const cols = res.flatMap((r) => (r.results ?? []) as { tbl: string; col: string }[]);
+    const added = missingColumnStatements(defs, cols);
+    if (added.length) {
+      await db.batch(added.map((sql) => db.prepare(sql)));
+      console.log(`schema: added ${added.length} column(s): ${added.join('; ')}`);
+    }
+  } catch (e) {
+    synced = false;
+    console.error('schema: column sync failed', e);
+  }
   for (let v = Math.max(version, 1) + 1; v <= SCHEMA_VERSION; v++) {
     const alter = MIGRATIONS[v] ?? [];
     if (alter.length) await db.batch(alter.map((sql) => db.prepare(sql)));
   }
-  await db.batch([
-    db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(String(SCHEMA_VERSION)),
-    db.prepare("INSERT INTO meta (key, value) VALUES ('schema_sig', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(sig),
-  ]);
+  if (synced)
+    await db.batch([
+      db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(String(SCHEMA_VERSION)),
+      db.prepare("INSERT INTO meta (key, value) VALUES ('schema_sig', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(sig),
+    ]);
   ready = true;
 }

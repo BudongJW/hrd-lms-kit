@@ -3,7 +3,8 @@
  *
  * Staff register lectures per course and training day with a recognition window. Trainees watch
  * them in the portal; the player sends a heartbeat every 15 s and the server credits only real
- * playing time (no skipping ahead, playback-rate cap, hidden-tab rule, one active session).
+ * playing time (no skipping ahead, playback-rate cap, hidden-tab rule, one active playback per trainee
+ * across all lectures).
  * When every lecture of a training day reaches the required percentage inside the window, the
  * day is recorded as 출석 (or 지각 in the late window) with source 'video'. Every heartbeat is
  * kept as evidence and can be exported.
@@ -290,13 +291,17 @@ portal.post('/lectures/:id{[0-9]+}/start', async (c) => {
   if (!t || !lec || lec.course_id !== t.course_id || !lec.active) return c.json({ error: 'notfound' }, 404);
   const token = randomToken(16);
   const db = c.env.DB;
-  await db
-    .prepare(
-      `INSERT INTO lecture_progress (lecture_id, trainee_id, session_token, last_beat_at, started_at, ip) VALUES (?, ?, ?, ?, datetime('now'), ?)
+  await db.batch([
+    // One playback per trainee across all lectures: starting one ends the others, so two lectures
+    // playing side by side cannot both earn credit for the same minutes
+    db.prepare('UPDATE lecture_progress SET session_token = NULL WHERE trainee_id = ? AND lecture_id != ? AND session_token IS NOT NULL').bind(t.id, lec.id),
+    db
+      .prepare(
+        `INSERT INTO lecture_progress (lecture_id, trainee_id, session_token, last_beat_at, started_at, ip) VALUES (?, ?, ?, ?, datetime('now'), ?)
        ON CONFLICT(lecture_id, trainee_id) DO UPDATE SET session_token = excluded.session_token, last_beat_at = excluded.last_beat_at, ip = excluded.ip`,
-    )
-    .bind(lec.id, t.id, token, now(), clientIp(c))
-    .run();
+      )
+      .bind(lec.id, t.id, token, now(), clientIp(c)),
+  ]);
   const p = (await db.prepare('SELECT * FROM lecture_progress WHERE lecture_id = ? AND trainee_id = ?').bind(lec.id, t.id).first<Progress>())!;
   const bits = decodeBitmap(p.bitmap, lec.duration_sec);
   await db

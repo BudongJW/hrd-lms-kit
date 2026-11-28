@@ -109,8 +109,8 @@ export class LocalStatement {
 
   runSync() {
     const s = this.s();
-    // Statements with RETURNING produce rows; keep them like D1 does
-    if (/\breturning\b/i.test(this.sql)) {
+    // Statements with RETURNING, and plain SELECTs run through batch(), produce rows; keep them like D1 does
+    if (/\breturning\b/i.test(this.sql) || /^\s*(SELECT|WITH|PRAGMA)\b/i.test(this.sql)) {
       const rows = s.all(...this.params).map((r) => plain<Record<string, unknown>>(r));
       return { results: rows, success: true, meta: { changes: rows.length, last_row_id: 0, duration: 0 } };
     }

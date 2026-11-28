@@ -157,6 +157,12 @@ export const POLICY_PRESETS: { key: string; label: string; values: Partial<Polic
     values: { dailyAllowance: 10000, monthlyCap: 200000, dailyAllowanceShort: 4300, monthlyCapShort: 86000, extraDaily: 10000, extraCap: 200000, extraLabel: '특별훈련수당' },
   },
   {
+    // 운영규정 제49조의2③1호: 인구감소지역 15,000원, 월 300,000원
+    key: 'partner-depop',
+    label: 'KDT 기업, 대학, 혁신 유형 인구감소지역 (2026)',
+    values: { dailyAllowance: 10000, monthlyCap: 200000, dailyAllowanceShort: 4300, monthlyCapShort: 86000, extraDaily: 15000, extraCap: 300000, extraLabel: '특별훈련수당' },
+  },
+  {
     key: 'card',
     label: '국민내일배움카드 일반계좌제 (2026)',
     values: { dailyAllowance: 5800, monthlyCap: 116000, dailyAllowanceShort: 2500, monthlyCapShort: 50000, extraDaily: 0, extraCap: 0, extraLabel: '특별훈련수당' },
@@ -233,7 +239,7 @@ export const PERMS: Record<Role, Perm[]> = {
 export const PROGRAMS = ['KDT', 'AI캠퍼스', '국민내일배움카드', '재직자', '자체과정'];
 export const COURSE_STATUS = ['모집', '운영', '종료'];
 export const TRAINEE_STATUS = ['수강중', '중도탈락', '조기취업', '수료', '미수료'];
-export const ATT_STATUS = ['출석', '지각', '조퇴', '외출', '결석', '공가'] as const;
+export const ATT_STATUS = ['출석', '지각', '조퇴', '외출', '지각&조퇴', '지각&외출', '외출&조퇴', '결석', '공가'] as const;
 export const LEAVE_KINDS = ['예비군', '병가', '취업 면접', '경조사', '공적 업무', '기타'];
 export const COUNSEL_KINDS = ['초기 상담', '정기 상담', '출결 상담', '중도탈락 예방', '진로 및 취업', '기타'];
 export const EMPLOY_KINDS = ['정규직', '계약직', '창업', '프리랜서', '진학', '기타'];

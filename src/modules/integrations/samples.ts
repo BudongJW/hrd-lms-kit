@@ -60,10 +60,10 @@ export const SAMPLE_BIZ: BizStatus[] = [
 ];
 
 export const SAMPLE_COURSES: Work24Course[] = [
-  { id: 'AIG20260000500001', round: '3', title: '클라우드 네이티브 백엔드 개발자 양성과정', org: '한빛디지털훈련원', start: '2027-01-05', end: '2027-06-25', ncs: '20010202', address: '서울특별시 마포구 월드컵북로 1', capacity: 30, applied: 41, fee: 9800000, emplRate6: 'A', link: '' },
-  { id: 'AIG20260000500002', round: '2', title: '생성형 AI 서비스 기획 및 개발', org: '누리 AI 캠퍼스', start: '2027-01-12', end: '2027-07-02', ncs: '20010208', address: '부산광역시 해운대구 센텀중앙로 2', capacity: 25, applied: 28, fee: 11200000, emplRate6: '72.4', link: '' },
-  { id: 'AIG20260000500003', round: '1', title: '데이터 엔지니어링 실무 부트캠프', org: '미래기술아카데미', start: '2027-02-02', end: '2027-07-23', ncs: '20010204', address: '경기도 성남시 분당구 판교역로 3', capacity: 24, applied: 19, fee: 10400000, emplRate6: 'A', link: '' },
-  { id: 'AIG20260000500004', round: '5', title: '정보보안 관제 전문가 과정', org: '샘플대학교 디지털혁신사업단', start: '2027-02-16', end: '2027-08-06', ncs: '20010301', address: '대전광역시 유성구 대학로 4', capacity: 20, applied: 22, fee: 9600000, emplRate6: '68.0', link: '' },
+  { id: 'AIG20260000500001', round: '3', title: '클라우드 네이티브 백엔드 개발자 양성과정', org: '한빛디지털훈련원', start: '2027-01-05', end: '2027-06-25', ncs: '20010202', address: '서울특별시 마포구 월드컵북로 1', capacity: 30, applied: 41, fee: 9800000, emplRate6: 'A', link: '', target: 'K-디지털 트레이닝' },
+  { id: 'AIG20260000500002', round: '2', title: '생성형 AI 서비스 기획 및 개발', org: '누리 AI 캠퍼스', start: '2027-01-12', end: '2027-07-02', ncs: '20010208', address: '부산광역시 해운대구 센텀중앙로 2', capacity: 25, applied: 28, fee: 11200000, emplRate6: '72.4', link: '', target: 'K-디지털 트레이닝' },
+  { id: 'AIG20260000500003', round: '1', title: '데이터 엔지니어링 실무 부트캠프', org: '미래기술아카데미', start: '2027-02-02', end: '2027-07-23', ncs: '20010204', address: '경기도 성남시 분당구 판교역로 3', capacity: 24, applied: 19, fee: 10400000, emplRate6: 'A', link: '', target: 'K-디지털 트레이닝' },
+  { id: 'AIG20260000500004', round: '5', title: '정보보안 관제 전문가 과정', org: '샘플대학교 디지털혁신사업단', start: '2027-02-16', end: '2027-08-06', ncs: '20010301', address: '대전광역시 유성구 대학로 4', capacity: 20, applied: 22, fee: 9600000, emplRate6: '68.0', link: '', target: 'K-디지털 트레이닝' },
 ];
 
 export const SAMPLE_JOBS: Job[] = [

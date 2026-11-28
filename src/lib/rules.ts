@@ -5,7 +5,23 @@
  * Change institution rules here and screens, lists and CSV exports follow.
  */
 
-export type AttStatus = '출석' | '지각' | '조퇴' | '외출' | '결석' | '공가';
+export type AttStatus = '출석' | '지각' | '조퇴' | '외출' | '결석' | '공가' | '지각&조퇴' | '지각&외출' | '외출&조퇴';
+
+/**
+ * 운영규정 제34조②4호 counts 지각, 조퇴 and 외출 as occurrences ("3회"), so a day with two of them is two
+ * occurrences. HRD-Net reports such days as 지각&조퇴, 지각&외출 or 외출&조퇴; the LMS uses the same names.
+ */
+const EVENT_ORDER = ['지각', '외출', '조퇴'] as const;
+
+/** Joins event parts into one status in HRD-Net's order (지각, 외출, 조퇴); null if nothing usable */
+export function combineStatus(parts: string[]): AttStatus | null {
+  const base = ['출석', '결석', '공가'];
+  if (parts.length === 1 && base.includes(parts[0])) return parts[0] as AttStatus;
+  const ev = EVENT_ORDER.filter((e) => parts.includes(e));
+  if (!ev.length || ev.length !== parts.length) return null;
+  if (ev.length === 3) return '지각&조퇴'; // three events in one day is not an HRD-Net status; keep the two that end the day early
+  return ev.join('&') as AttStatus;
+}
 
 export interface RulePolicy {
   minRate: number;
@@ -141,7 +157,7 @@ export function toMin(hhmm: string | null | undefined): number | null {
  * - no check-in: absent
  * - attended under halfDayRule% of daily hours: absent
  * - check-in after start + grace: late
- * - check-out before end: early leave (late wins if both)
+ * - check-out before end: early leave; both late and early: 지각&조퇴 (two occurrences)
  * - no check-out yet (day in progress): judged on check-in only
  */
 export function judgeTimes(
@@ -167,9 +183,15 @@ export function judgeTimes(
   const to = Math.min(o, e);
   const attended = to > from ? to - from - overlap(from, to, ls, le) : 0;
   if (total > 0 && (attended / total) * 100 < (p.halfDayRule || 0)) return '결석';
+  if (late && o < e) return '지각&조퇴';
   if (late) return '지각';
   if (o < e) return '조퇴';
   return '출석';
+}
+
+/** A past day checked in with the trainee's own button but never checked out (counted as 결석, 운영규정 제34조②) */
+export function noCheckout(r: { source: string | null; check_in: string | null; check_out: string | null }, date: string, today: string): boolean {
+  return r.source === 'self' && !!r.check_in && !r.check_out && date < today;
 }
 
 /* ---------- Attendance rate ---------- */
@@ -178,9 +200,10 @@ export interface AttSummary {
   scheduled: number; // scheduled days up to asOf
   total: number; // all scheduled days
   present: number;
-  late: number;
+  late: number; // occurrences, including those inside combined statuses
   early: number;
   out: number;
+  partial: number; // days with at least one of 지각, 조퇴, 외출 (each counts once as attended)
   absent: number;
   leave: number;
   missing: number; // no record (counted as absent)
@@ -191,8 +214,8 @@ export interface AttSummary {
 
 /**
  * rate = attended days / scheduled days x 100
- * attended = present + late + early + out + excused - converted
- * converted = floor((late + early + out) / lateToAbsent)
+ * attended = present + days with 지각/조퇴/외출 + excused - converted
+ * converted = floor((occurrences of 지각, 조퇴, 외출) / lateToAbsent); a 지각&조퇴 day is two occurrences
  * Days after asOf have not happened yet and are left out of the denominator.
  */
 export function summarize(
@@ -208,6 +231,7 @@ export function summarize(
     late: 0,
     early: 0,
     out: 0,
+    partial: 0,
     absent: 0,
     leave: 0,
     missing: 0,
@@ -220,17 +244,20 @@ export function summarize(
     s.scheduled++;
     const st = records.get(d);
     if (st === '출석') s.present++;
-    else if (st === '지각') s.late++;
-    else if (st === '조퇴') s.early++;
-    else if (st === '외출') s.out++;
     else if (st === '공가') s.leave++;
     else if (st === '결석') s.absent++;
+    else if (st && /지각|조퇴|외출/.test(st)) {
+      s.partial++;
+      if (st.includes('지각')) s.late++;
+      if (st.includes('조퇴')) s.early++;
+      if (st.includes('외출')) s.out++;
+    }
     else if (d < asOf) s.missing++;
     else s.scheduled--; // today without a record is not counted yet
   }
   const lateSum = s.late + s.early + s.out;
   s.converted = lateToAbsent > 0 ? Math.floor(lateSum / lateToAbsent) : 0;
-  s.attended = s.present + lateSum + s.leave - s.converted;
+  s.attended = s.present + s.partial + s.leave - s.converted;
   s.rate = s.scheduled > 0 ? Math.round((s.attended / s.scheduled) * 1000) / 10 : 0;
   return s;
 }

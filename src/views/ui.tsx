@@ -356,6 +356,9 @@ export const Stat: FC<{ label: string; value: Child; note?: Child; tone?: string
 const TONE: Record<string, string> = {
   출석: 'g',
   지각: 'y',
+  '지각&조퇴': 'y',
+  '지각&외출': 'y',
+  '외출&조퇴': 'y',
   조퇴: 'y',
   외출: 'y',
   결석: 'r',

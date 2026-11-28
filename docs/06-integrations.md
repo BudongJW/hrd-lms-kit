@@ -62,10 +62,15 @@ So the kit is built to:
 - `GET https://www.work24.go.kr/cm/openApi/call/hr/callOpenApiSvcInfo310L01.do`
 - Required: `authKey`, `returnType` (XML), `outType` (1), `pageNum` (max 1000), `pageSize` (max 100), `srchTraStDt`, `srchTraEndDt` (training start date range, YYYYMMDD), `sort`, `sortCol`
 - Useful filters: `crseTracseSe` (`C0104` K-디지털 트레이닝, `C0105` K-디지털 기초역량, `C0061` 내일배움카드 일반, `C0055C` 과정평가형), `srchTraProcessNm`, `srchTraOrganNm`, `srchTraArea1`, `srchNcs1`
-- Response `<scn_list>` fields used: `trprId`, `trprDegr`, `title`, `subTitle`, `traStartDate`, `traEndDate`, `ncsCd`, `address`, `yardMan`, `regCourseMan`, `courseMan`, `eiEmplRate6`, `titleLink`
-- Employment-rate fields can hold letters instead of numbers: `A` planned, `B` running, `C` not held, `D` no completers
-- Sister APIs on the same key: course and institution detail `310L02`, schedule with completer counts `310L03`, training code tables `319L01`
-- No published call limit. Results are cached for 6 hours
+- Response `<scn_list>` fields used: `trprId`, `trprDegr`, `title`, `subTitle`, `traStartDate`, `traEndDate`, `ncsCd`, `address`, `yardMan`, `regCourseMan`, `courseMan`, `eiEmplRate6`, `titleLink`, `trainTarget`
+- `courseMan` is the **total training cost including the government subsidy**, not what the trainee pays; the trainee's share is in `310L02` (`tgcrGnrlTrneOwepAllt`). The screen labels it 총 훈련비
+- `crseTracseSe=C0104` also returns non-KDT courses (on 2026-09-30, 373 of 717 were KDT; the rest 국가기간전략 and 과정평가형). The screen keeps only rows whose `trainTarget` names K-디지털 트레이닝, and imported courses take their program from it
+- Titles carry HTML entities on top of the XML escaping; they are decoded twice
+- Course identity is `trprId` plus `trprDegr`
+- Employment-rate fields can hold letters instead of numbers: `A` planned, `B` running, `C` not held, `D` no completers. `eiEmplCnt3Gt10` is discontinued and returns null; `stdgScor` (satisfaction) moved from a 100-point to a 10,000-point scale
+- Sister APIs: course and institution detail `310L02`, schedule with completer counts `310L03`, 사업주훈련 list `311L01`, 일학습병행 `313L01` (list), `313D01`, `313D02`. Training code tables `319L01` may need a separate 공통코드 key (one project models it that way; not checked)
+- More filters: `sortCol` 1 기관명, 2 시작일, 3 취업률, 5 만족도; `wkendSe` 1 주말, 2 혼합, 3 주중; `srchTraGbn` M1001 일반, M1005 인터넷, M1010 혼합, M1014 스마트혼합
+- No published call limit. `hrd.work24.go.kr` and `www.work24.go.kr` sometimes hang on connect; every call has a 20-second timeout. Results are cached for 6 hours
 
 ### 3.3 고용24 job postings
 
@@ -73,6 +78,7 @@ So the kit is built to:
 - Required: `authKey`, `callTp=L`, `returnType=XML`, `startPage`, `display` (max 100)
 - Filters: `keyword`, `region`, `occupation`, `career`, `education`, `empTp`, `regDate` and more
 - Response `<wanted>` fields used: `wantedAuthNo`, `company`, `title`, `salTpNm`, `sal`, `region`, `career`, `minEdubg`, `closeDt`, `wantedInfoUrl`
+- `startPage` stops at 1000; narrow full listings with `regDate` (for example `D-3`). `empTp` takes several codes joined by `|`. The `salTp` filter is ignored by 고용24, and 일용직 postings do not come through this API
 - **License: 공공누리 type 4** (attribution, no commercial use, no derivatives). The terms also require a "채용정보 제공사이트로 이동" link to 고용24 and the source notice: 본 자료는 고용노동부 고용24(www.work24.go.kr)에서 제공된 정보이며, 무단복제 및 배포를 금지합니다. The screen shows both and stores nothing. Get legal advice before showing this data inside a paid service
 
 ### 3.4 Business registration status (NTS)
@@ -92,14 +98,21 @@ So the kit is built to:
 
 ### 3.6 HRD-Net trainee attendance
 
-- `GET https://hrd.work24.go.kr/jsp/HRDP/HRDPO00/HRDPOA60/HRDPOA60_4.jsp`
-- Parameters: `authKey`, `returnType=XML`, `outType=2`, `srchTrprId` (course id), `srchTrprDegr` (round), `srchTorgId=student_detail`, `atendMo` (YYYYMM)
-- Response: `<trne_list>` per trainee (`trneeCstmrId`, `trneeCstmrNm`, `lifyeaMd` birth date, `trneeSttusNm`, attendance counts) and `<atab_list>` per day (`atendDe`, `atendSttusNm`, `lpsilTime`, `levromTime`, `cstmrNm`, `trneeCstmrId`)
-- Only training institution members can get this key, and it returns trainee names, birth dates and entry times. Handle it as personal data
-- **Unverified**: the spec text says `srchTorgId` is the institution id, while the official test page sends `student_detail`. The client follows the test page. If your key returns nothing, try your institution id
+- `GET https://hrd.work24.go.kr/jsp/HRDP/HRDPO00/HRDPOA60/HRDPOA60_4.jsp` (the same path answered on `www.hrd.go.kr` until 2024)
+- Parameters: `authKey`, `returnType=JSON`, `outType=2`, `srchTrprId` (course id, for example `AIG2022000038xxxx`), `srchTrprDegr` (round), `srchTorgId=student_detail`, `atendMo` (YYYYMM)
+- Response with `returnType=JSON`: `{"returnJSON": "<JSON string>"}`. The string has to be parsed a second time and holds `atab_cnt` and `atabList`; a month with no data comes back as an empty array instead of an object
+- Per-day fields: `trneeCstmrId` (HRD-Net's trainee id), `cstmrNm`, `atendDe` (YYYYMMDD), `korDayNm` (weekday), `atendSttusCd`, `atendSttusNm`, `lpsilTime` and `levromTime` (HHMM; `0000` means not recorded yet, for example checked in but not out). Data for the current day is included as it happens
+- Status codes seen: `01` 출석, `02` 결석, `10` 100분의50미만출석 (counted as an absence), `99` 중도탈락미출석 (rows keep coming for trainees who left)
+- Status names seen besides 출석, 결석, 지각, 조퇴, 외출: the combined 지각&외출, 지각&조퇴, 외출&조퇴; 휴가; and 공가 given by its reason without the word 공가 (예비군.민방위훈련, 질병/입원, 결혼(본인), 사망(...), 입사시험(면접), 징병검사, 출산(배우자), 기능경기대회 출전, 선거권(기타 공인권) 행사, 취업.훈련 관련 시험(자격증,면허증 등), 공가(코로나19 관련))
+- HRD-Net sometimes returns the same trainee and date twice; the client keeps the row with more times recorded
+- How the LMS reads it: codes first, then names. 100분의50미만출석 counts as 결석; 중도탈락미출석 rows are skipped; a combined status matches if the LMS has either part; 휴가, unknown names and 동명이인 are listed as "직접 확인" instead of being guessed
+- Only training institution members can get this key, and it returns trainee names and entry times. Handle it as personal data
+- Only courses run by the institution that owns the key are returned; any other course gives `{"errorMsg":"요청하신 훈련기관에서 운영하는 과정만 조회가 가능합니다."}`, and putting the institution number in `srchTorgId` does not change that. The client raises `errorMsg` as an error instead of showing "no records"
+- `srchTorgId`: the spec text calls it the institution id, but the official test page and both production callers found on GitHub (an institution's in-house system with one key per branch, 2023 to 2024, and a staff bot, 2025) send the literal `student_detail`; the key identifies the institution
+- The XML variant (`atab_list`, and the per-trainee `trne_list` with `lifyeaMd`) is accepted as a fallback but was not seen in use; its tag names remain **unverified**
 - The course must have its HRD-Net course id and round filled in (the 훈련과정 screen does this when importing)
-- Matching is by trainee name. Status names are reduced to the LMS codes (출석, 지각, 조퇴, 외출, 결석, 공가)
 - Results are cached for 10 minutes
+- Evidence: see [11-related-projects.md](11-related-projects.md)
 
 ## 4. Other APIs worth knowing
 

@@ -20,9 +20,11 @@ const UA = { 'User-Agent': 'hrd-lms-kit (+https://github.com/BudongJW/hrd-lms-ki
 async function getText(api: string, url: string, init?: RequestInit): Promise<string> {
   let res: Response;
   try {
-    res = await fetch(url, { redirect: 'manual', ...init, headers: { ...UA, ...(init?.headers ?? {}) } });
+    // 고용24 and HRD-Net hosts sometimes hang on connect; give up after 20 s instead of holding the request
+    res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(20000), ...init, headers: { ...UA, ...(init?.headers ?? {}) } });
   } catch (e) {
-    throw new ApiError(api, `연결 실패 (${(e as Error).message})`);
+    const name = (e as Error).name;
+    throw new ApiError(api, name === 'TimeoutError' || name === 'AbortError' ? '응답 시간 초과 (20초)' : `연결 실패 (${(e as Error).message})`);
   }
   // HRD-Net and Work24 redirect to an HTML error page on bad parameters
   if (res.status >= 300 && res.status < 400) throw new ApiError(api, `요청 거부 (${res.headers.get('location')?.split('errorMsg=')[1] ?? res.status})`);
@@ -68,8 +70,13 @@ function dataGoKrCheck(api: string, xml: string) {
 }
 
 /** Work24 and HRD-Net: <error>message</error> inside the root, or {"error": "..."} */
-function work24Check(api: string, body: string) {
-  const e = xmlText(body, 'error') || /"error"\s*:\s*"([^"]+)"/.exec(body)?.[1];
+export function work24Check(api: string, body: string) {
+  const e =
+    xmlText(body, 'error') ||
+    xmlText(body, 'errorMsg') ||
+    /"error"\s*:\s*"([^"]+)"/.exec(body)?.[1] ||
+    // HRD-Net reports refusals as errorMsg, e.g. a course that the key's institution does not run
+    /"errorMsg"\s*:\s*"([^"]+)"/.exec(body)?.[1];
   if (e) throw new ApiError(api, e);
 }
 
@@ -142,7 +149,8 @@ export interface Work24Course {
   address: string; // address
   capacity: number; // yardMan 정원
   applied: number; // regCourseMan 수강신청 인원
-  fee: number; // courseMan 수강비
+  fee: number; // courseMan: total training cost including the government subsidy, not the trainee's share (that is in 310L02)
+  target: string; // trainTarget: course type name; C0104 also returns non-KDT courses, so this tells them apart
   emplRate6: string; // eiEmplRate6 6-month employment rate (may be a letter code)
   link: string; // titleLink
 }
@@ -176,8 +184,9 @@ export async function fetchWork24Courses(authKey: string, s: CourseSearch): Prom
   const items = xmlItems(xml, 'scn_list').map((x) => ({
     id: x.trprId,
     round: x.trprDegr,
-    title: x.title,
-    org: x.subTitle,
+    // Titles carry HTML entities on top of XML escaping, so they are decoded a second time
+    title: xmlDecode(x.title ?? ''),
+    org: xmlDecode(x.subTitle ?? ''),
     start: ymd(x.traStartDate),
     end: ymd(x.traEndDate),
     ncs: x.ncsCd ?? '',
@@ -187,6 +196,7 @@ export async function fetchWork24Courses(authKey: string, s: CourseSearch): Prom
     fee: num(x.courseMan),
     emplRate6: x.eiEmplRate6 ?? '',
     link: x.titleLink ?? '',
+    target: xmlDecode(x.trainTarget ?? ''),
   }));
   return { total: num(xmlText(xml, 'scn_cnt')), items };
 }
@@ -260,55 +270,103 @@ export async function fetchExamSchedule(serviceKey: string, year: number, qualgb
 
 /* ---------- 6. HRD-Net trainee attendance (HRDPOA60_4, training institutions only, read-only) ---------- */
 
-export interface HrdTrainee {
-  id: string; // trneeCstmrId
-  name: string; // trneeCstmrNm
-  birth: string; // lifyeaMd (YYYY-MM-DD)
-  status: string; // trneeSttusNm
-}
 export interface HrdRecord {
-  traineeId: string; // trneeCstmrId
+  traineeId: string; // trneeCstmrId (HRD-Net's own trainee id; tells 동명이인 apart)
   name: string; // cstmrNm
   date: string; // atendDe (YYYY-MM-DD)
+  code: string; // atendSttusCd: 01 출석, 02 결석, 10 100분의50미만출석, 99 중도탈락미출석 (others not seen yet)
   status: string; // atendSttusNm as reported
-  in: string; // lpsilTime
-  out: string; // levromTime
+  in: string; // lpsilTime as HH:MM, '' when not recorded ("0000")
+  out: string; // levromTime as HH:MM, '' when not recorded ("0000")
 }
 
-export async function fetchHrdAttendance(authKey: string, courseId: string, round: string, month: string): Promise<{ trainees: HrdTrainee[]; records: HrdRecord[] }> {
+/**
+ * Response parsing. Verified against two independent callers in production (an institution's in-house system,
+ * 2023-2024, and a staff bot, 2025): returnType=JSON gives {"returnJSON": "<JSON string>"} whose inner object holds
+ * atab_cnt and atabList; "no data" comes back as an array. XML (atab_list) is still accepted as a fallback.
+ * HRD-Net sometimes sends the same trainee and date twice; the row with more times recorded is kept.
+ */
+export function parseHrdAttendance(body: string): HrdRecord[] {
+  const hhmm = (v: unknown) => {
+    const t = String(v ?? '');
+    return /^\d{4}$/.test(t) && t !== '0000' ? `${t.slice(0, 2)}:${t.slice(2)}` : '';
+  };
+  let items: Record<string, unknown>[] = [];
+  const text = body.trim();
+  if (text.startsWith('{') || text.startsWith('[')) {
+    let outer: unknown = JSON.parse(text);
+    if (outer && typeof outer === 'object' && 'returnJSON' in outer) {
+      const inner = (outer as { returnJSON: unknown }).returnJSON;
+      outer = typeof inner === 'string' ? (inner.trim() ? JSON.parse(inner) : []) : inner;
+    }
+    if (outer && !Array.isArray(outer) && typeof outer === 'object') {
+      const list = (outer as { atabList?: unknown }).atabList;
+      items = Array.isArray(list) ? (list as Record<string, unknown>[]) : list && typeof list === 'object' ? [list as Record<string, unknown>] : [];
+    }
+  } else {
+    items = xmlItems(text, 'atab_list');
+  }
+  const best = new Map<string, HrdRecord>();
+  for (const x of items) {
+    const r: HrdRecord = {
+      traineeId: String(x.trneeCstmrId ?? ''),
+      name: String(x.cstmrNm ?? x.trneeCstmrNm ?? ''),
+      date: ymd(String(x.atendDe ?? '')),
+      code: String(x.atendSttusCd ?? ''),
+      status: String(x.atendSttusNm ?? ''),
+      in: hhmm(x.lpsilTime),
+      out: hhmm(x.levromTime),
+    };
+    const k = `${r.traineeId || r.name}:${r.date}`;
+    const prev = best.get(k);
+    const score = (y: HrdRecord) => (y.in ? 1 : 0) + (y.out ? 1 : 0);
+    if (!prev || score(r) >= score(prev)) best.set(k, r);
+  }
+  return [...best.values()];
+}
+
+export async function fetchHrdAttendance(authKey: string, courseId: string, round: string, month: string): Promise<{ records: HrdRecord[] }> {
   const q = new URLSearchParams({
-    returnType: 'XML',
+    returnType: 'JSON',
     outType: '2',
     srchTrprId: courseId,
     srchTrprDegr: round,
+    // Both production callers found send this literal; the key itself identifies the institution
     srchTorgId: 'student_detail',
     atendMo: month.replace('-', ''),
   });
   const url = `https://hrd.work24.go.kr/jsp/HRDP/HRDPO00/HRDPOA60/HRDPOA60_4.jsp?authKey=${encodeURIComponent(authKey)}&${q}`;
-  const xml = await getText('HRD-Net 출결', url);
-  work24Check('HRD-Net 출결', xml);
-  const hhmm = (s: string | undefined) => (s && /^\d{4}$/.test(s) ? `${s.slice(0, 2)}:${s.slice(2)}` : (s ?? ''));
-  return {
-    trainees: xmlItems(xml, 'trne_list').map((x) => ({ id: x.trneeCstmrId, name: x.trneeCstmrNm, birth: ymd(x.lifyeaMd ?? ''), status: x.trneeSttusNm ?? '' })),
-    records: xmlItems(xml, 'atab_list').map((x) => ({
-      traineeId: x.trneeCstmrId,
-      name: x.cstmrNm,
-      date: ymd(x.atendDe),
-      status: x.atendSttusNm,
-      in: hhmm(x.lpsilTime),
-      out: hhmm(x.levromTime),
-    })),
-  };
+  const body = await getText('HRD-Net 출결', url);
+  work24Check('HRD-Net 출결', body);
+  try {
+    return { records: parseHrdAttendance(body) };
+  } catch {
+    throw new ApiError('HRD-Net 출결', `응답 형식을 읽을 수 없음 (${body.slice(0, 80)})`);
+  }
 }
 
-/** HRD-Net status names vary ("출석(QR)", "지각 및 조퇴" ...); reduce them to the LMS codes */
-export function normalizeStatus(s: string): string {
-  if (!s) return '';
-  if (/결석/.test(s)) return '결석';
-  if (/공가|공결|휴가/.test(s)) return '공가';
-  if (/지각/.test(s)) return '지각';
-  if (/조퇴/.test(s)) return '조퇴';
-  if (/외출/.test(s)) return '외출';
-  if (/출석|정상/.test(s)) return '출석';
-  return s;
+/** Status meaning in LMS terms. "제외" marks rows that are not attendance (dropped-out trainees) */
+const CODE_STATUS: Record<string, string> = { '01': '출석', '02': '결석', '10': '결석', '99': '제외' };
+// 공가 is reported by its reason (운영규정 별표3), not by the word 공가
+const LEAVE_REASON = /공가|공결|예비군|민방위|징병|입영|시험|면접|기능경기|선거|공인권|결혼|사망|출산|질병|입원|코로나/;
+
+/** The LMS statuses an HRD-Net status stands for. Combined ones (지각&조퇴) give two */
+export function statusParts(name: string, code = ''): string[] {
+  if (CODE_STATUS[code] && code !== '01') return [CODE_STATUS[code]];
+  const s = name.trim();
+  if (!s) return CODE_STATUS[code] ? [CODE_STATUS[code]] : [];
+  if (/중도탈락/.test(s)) return ['제외'];
+  if (/50\s*미만|100분의\s*50/.test(s)) return ['결석'];
+  if (/결석/.test(s)) return ['결석'];
+  if (/휴가/.test(s)) return ['휴가'];
+  const late = ['지각', '조퇴', '외출'].filter((w) => s.includes(w));
+  if (late.length) return late;
+  if (LEAVE_REASON.test(s)) return ['공가'];
+  if (/출석|정상/.test(s)) return ['출석'];
+  return [s];
+}
+
+/** First LMS status for an HRD-Net status (see statusParts) */
+export function normalizeStatus(s: string, code = ''): string {
+  return statusParts(s, code)[0] ?? '';
 }

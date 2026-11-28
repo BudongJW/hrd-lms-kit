@@ -3,7 +3,7 @@ import { PERMS, type ModuleKey, type Perm } from '../config';
 import type { AttRow, Course, Ctx, Trainee } from '../types';
 import { clientIp } from './auth';
 import { ipMatches } from './net';
-import { trainingDays, weekday, type DayOverride } from './rules';
+import { noCheckout, trainingDays, weekday, type DayOverride } from './rules';
 import { todayKST } from './util';
 import { getModule } from '../modules';
 
@@ -158,11 +158,18 @@ export async function attendanceOf(c: Ctx, courseId: number, from?: string, to?:
   return map;
 }
 
+/**
+ * Status per date as used for rates. A past day checked in with the trainee's own button but never checked out
+ * counts as 결석: 운영규정 제34조② requires a check at the start and at the end of the day, and HRD-Net shows such
+ * days as 결석. Staff entries and imports are taken as given.
+ */
 export function statusMap(rows: Map<string, AttRow> | undefined): Map<string, string> {
   const m = new Map<string, string>();
-  if (rows) for (const [d, r] of rows) m.set(d, r.status);
+  const t0 = todayKST();
+  if (rows) for (const [d, r] of rows) m.set(d, noCheckout(r, d, t0) ? '결석' : r.status);
   return m;
 }
+
 
 /** Dropouts and early employment count only up to their leaving date */
 export function daysFor(days: string[], t: Pick<Trainee, 'dropped_at'>): string[] {

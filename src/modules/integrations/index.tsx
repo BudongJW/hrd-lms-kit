@@ -18,6 +18,7 @@ import { dateLabel, str, todayKST, won } from '../../lib/util';
 import type { AppEnv, Course, Ctx } from '../../types';
 import { Card, Empty, Field, Select, Shell, Stat } from '../../views/ui';
 import { defineModule } from '../types';
+import { ATT_STATUS } from '../../config';
 import { CACHE_TABLE, cached } from './cache';
 import {
   ApiError,
@@ -27,7 +28,7 @@ import {
   fetchHrdAttendance,
   fetchWork24Courses,
   fetchWork24Jobs,
-  normalizeStatus,
+  statusParts,
   type BizStatus,
   type HrdRecord,
 } from './clients';
@@ -272,6 +273,13 @@ admin.get('/integrations/courses', need('course.write', 'integrations'), async (
           cached: false,
         };
   }
+  // C0104 also returns 국가기간전략, 과정평가형 and other courses; keep only those whose type name says K-디지털
+  let dropped = 0;
+  if (r.data && type === 'C0104') {
+    const keep = r.data.items.filter((x) => !x.target || x.target.includes('K-디지털'));
+    dropped = r.data.items.length - keep.length;
+    r = { ...r, data: { ...r.data, items: keep } };
+  }
   const mine = new Set((await listCourses(c)).map((x) => `${x.hrd_course_id}:${x.hrd_round}`));
   return c.html(
     <Page c={c} title="훈련과정 조회" on="courses" sub="고용24 국민내일배움카드 훈련과정">
@@ -301,7 +309,15 @@ admin.get('/integrations/courses', need('course.write', 'integrations'), async (
         </form>
       </Card>
       {r.data ? (
-        <Card title={`조회 결과 ${r.data.total.toLocaleString('ko-KR')}건`} right={r.cached ? <span class="muted small">저장된 결과 (6시간)</span> : null}>
+        <Card
+          title={`조회 결과 ${r.data.total.toLocaleString('ko-KR')}건`}
+          right={
+            <span class="muted small">
+              {dropped ? `이 페이지에서 K-디지털 트레이닝이 아닌 과정 ${dropped}건 제외. ` : ''}
+              {r.cached ? '저장된 결과 (6시간)' : ''}
+            </span>
+          }
+        >
           {r.data.items.length === 0 ? (
             <Empty />
           ) : (
@@ -314,7 +330,7 @@ admin.get('/integrations/courses', need('course.write', 'integrations'), async (
                     <th>훈련기간</th>
                     <th class="r">정원</th>
                     <th class="r">신청</th>
-                    <th class="r">훈련비</th>
+                    <th class="r" title="정부 지원금을 포함한 총 훈련비. 훈련생 본인부담금이 아님">총 훈련비</th>
                     <th>6개월 취업률</th>
                     <th></th>
                   </tr>
@@ -374,7 +390,7 @@ admin.post('/integrations/courses/import', need('course.write', 'integrations'),
   }
   const isDate = (s: unknown) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
   if (!x || typeof x.title !== 'string' || !isDate(x.start) || !isDate(x.end) || x.start > x.end) return go(c, `${BASE}/courses`, 'e:invalid');
-  const program = f.type === 'C0104' || f.type === 'C0105' ? 'KDT' : '국민내일배움카드';
+  const program = (typeof x.target === 'string' && x.target ? x.target.includes('K-디지털') : f.type === 'C0104' || f.type === 'C0105') ? 'KDT' : '국민내일배움카드';
   const status = x.start > todayKST() ? '모집' : x.end < todayKST() ? '종료' : '운영';
   const row = await c.env.DB.prepare(
     `INSERT INTO courses (tenant_id, program, status, name, cohort, capacity, hrd_course_id, hrd_round, ncs_code, location, start_date, end_date)
@@ -631,7 +647,7 @@ admin.get('/integrations/exams', need('course.write', 'integrations'), async (c)
 
 /* ---------- HRD-Net attendance reconciliation ---------- */
 
-type Row = { date: string; name: string; hrd: string; hrdRaw: string; lms: string; inOut: string; kind: 'ok' | 'diff' | 'lms-missing' | 'hrd-missing' };
+type Row = { date: string; name: string; hrd: string; hrdRaw: string; lms: string; inOut: string; kind: 'ok' | 'diff' | 'lms-missing' | 'hrd-missing' | 'check' };
 
 /** Demo stand-in for HRD-Net: the LMS records of the month with two deliberate differences */
 function sampleHrd(trainees: { id: number; name: string; birth: string | null }[], att: Map<number, Map<string, { status: string; check_in: string | null; check_out: string | null }>>, month: string) {
@@ -643,7 +659,7 @@ function sampleHrd(trainees: { id: number; name: string; birth: string | null }[
       n++;
       if (n === 7) continue; // missing on HRD-Net (e.g. a manual entry not reported)
       const status = n === 3 && r.status === '출석' ? '지각' : r.status;
-      records.push({ traineeId: String(t.id), name: t.name, date, status, in: r.check_in ?? '', out: r.check_out ?? '' });
+      records.push({ traineeId: String(t.id), name: t.name, date, code: '', status, in: r.check_in ?? '', out: r.check_out ?? '' });
     }
   }
   return records;
@@ -689,17 +705,24 @@ admin.get('/integrations/hrdnet', need('attendance.write', 'integrations'), asyn
     }
   } else records = sampleHrd(trainees, att, month);
 
-  // Match HRD-Net trainees to LMS trainees by name (and birth date when both have it)
+  // Match HRD-Net trainees to LMS trainees by name. Two LMS trainees with the same name are not guessed:
+  // the row is shown for a person to check. Dropped-out rows (중도탈락미출석) are not attendance and are skipped.
   const byName = new Map<string, typeof trainees>();
   for (const t of trainees) byName.set(t.name, [...(byName.get(t.name) ?? []), t]);
   const rows: Row[] = [];
   const seen = new Set<string>();
   for (const r of records) {
-    const t = byName.get(r.name)?.[0];
+    const parts = statusParts(r.status, r.code);
+    if (parts[0] === '제외') continue;
+    const same = byName.get(r.name) ?? [];
+    const t = same.length === 1 ? same[0] : undefined;
     const lmsRow = t ? att.get(t.id)?.get(r.date) : undefined;
-    const hrd = normalizeStatus(r.status);
-    seen.add(`${t?.id}:${r.date}`);
-    rows.push({ date: r.date, name: r.name, hrd, hrdRaw: r.status, lms: lmsRow?.status ?? '', inOut: [r.in, r.out].filter(Boolean).join(' ~ '), kind: !lmsRow ? 'lms-missing' : lmsRow.status === hrd ? 'ok' : 'diff' });
+    const hrd = parts.join('+');
+    if (t) seen.add(`${t.id}:${r.date}`);
+    const known = parts.every((p) => (ATT_STATUS as readonly string[]).includes(p));
+    const sameSet = (x: string[], y: string[]) => x.length === y.length && x.every((v) => y.includes(v));
+    const kind: Row['kind'] = same.length > 1 || !known ? 'check' : !lmsRow ? 'lms-missing' : sameSet(parts, lmsRow.status.split('&')) ? 'ok' : 'diff';
+    rows.push({ date: r.date, name: same.length > 1 ? `${r.name} (동명이인 ${same.length}명)` : r.name, hrd, hrdRaw: r.status, lms: lmsRow?.status ?? '', inOut: [r.in, r.out].filter(Boolean).join(' ~ '), kind });
   }
   for (const t of trainees)
     for (const [date, a] of att.get(t.id) ?? [])
@@ -707,7 +730,7 @@ admin.get('/integrations/hrdnet', need('attendance.write', 'integrations'), asyn
   rows.sort((a, b) => (a.kind === 'ok' ? 1 : 0) - (b.kind === 'ok' ? 1 : 0) || a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
   const count = (kd: Row['kind']) => rows.filter((x) => x.kind === kd).length;
   const issues = rows.filter((x) => x.kind !== 'ok');
-  const LABEL: Record<Row['kind'], [string, string]> = { ok: ['일치', 'g'], diff: ['상태 다름', 'r'], 'lms-missing': ['LMS 미입력', 'y'], 'hrd-missing': ['HRD-Net 미기록', 'y'] };
+  const LABEL: Record<Row['kind'], [string, string]> = { ok: ['일치', 'g'], diff: ['상태 다름', 'r'], 'lms-missing': ['LMS 미입력', 'y'], 'hrd-missing': ['HRD-Net 미기록', 'y'], check: ['직접 확인', 'y'] };
   return c.html(
     <Page c={c} title="HRD-Net 출결 대조" on="hrdnet" sub="HRD-Net 공식 출결과 LMS 기록 비교 (조회 전용)">
       {k ? null : (
@@ -722,6 +745,7 @@ admin.get('/integrations/hrdnet', need('attendance.write', 'integrations'), asyn
         <Stat label="일치" value={`${count('ok')}건`} />
         <Stat label="상태 다름" value={`${count('diff')}건`} tone={count('diff') ? 'warn' : undefined} />
         <Stat label="한쪽에만 있음" value={`${count('lms-missing') + count('hrd-missing')}건`} tone={count('lms-missing') + count('hrd-missing') ? 'warn' : undefined} />
+        {count('check') ? <Stat label="직접 확인" value={`${count('check')}건`} tone="warn" note="동명이인, 휴가 등 LMS 상태로 옮길 수 없는 기록" /> : null}
       </div>
       <Card title={issues.length ? `확인 필요 ${issues.length}건` : '차이 없음'}>
         {issues.length === 0 ? (

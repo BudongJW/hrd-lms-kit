@@ -99,3 +99,33 @@ test('completion and weighted average', () => {
   assert.equal(weightedScore([{ weight: 30, max: 100, score: 80 }, { weight: 70, max: 50, score: 40 }]), 80);
   assert.equal(weightedScore([{ weight: 1, max: 100, score: null }]), null);
 });
+
+test('a day with two of 지각, 조퇴, 외출 is two occurrences but one attended day (운영규정 제34조②4호)', async () => {
+  const { combineStatus, noCheckout } = await import('../src/lib/rules.ts');
+  const days = ['2026-09-01', '2026-09-02', '2026-09-03', '2026-09-04'];
+  const rec = new Map<string, string>([
+    ['2026-09-01', '지각&조퇴'],
+    ['2026-09-02', '외출'],
+    ['2026-09-03', '출석'],
+    ['2026-09-04', '출석'],
+  ]);
+  const s = summarize(days, rec, '2026-09-04', 3);
+  assert.equal(s.late + s.early + s.out, 3); // 지각 + 조퇴 + 외출
+  assert.equal(s.partial, 2);
+  assert.equal(s.converted, 1); // three occurrences make one absence
+  assert.equal(s.attended, 3); // 4 days - 1 converted
+  assert.equal(s.rate, 75);
+  // Before this rule the same day counted once: two occurrences, no conversion
+  assert.equal(summarize(days, new Map([...rec, ['2026-09-01', '지각']]), '2026-09-04', 3).converted, 0);
+
+  assert.equal(judgeTimes('09:20', '16:00', '09:00', '18:00', P), '지각&조퇴');
+  assert.equal(judgeTimes('09:20', '18:00', '09:00', '18:00', P), '지각');
+  assert.equal(combineStatus(['조퇴', '지각']), '지각&조퇴');
+  assert.equal(combineStatus(['조퇴', '외출']), '외출&조퇴');
+  assert.equal(combineStatus(['공가']), '공가');
+  assert.equal(combineStatus(['휴가']), null);
+
+  assert.equal(noCheckout({ source: 'self', check_in: '09:00', check_out: null }, '2026-09-01', '2026-09-02'), true);
+  assert.equal(noCheckout({ source: 'self', check_in: '09:00', check_out: null }, '2026-09-02', '2026-09-02'), false); // today: still in progress
+  assert.equal(noCheckout({ source: 'manual', check_in: '09:00', check_out: null }, '2026-09-01', '2026-09-02'), false);
+});

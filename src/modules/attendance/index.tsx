@@ -2,7 +2,8 @@
 import { Hono } from 'hono';
 import { ATT_STATUS, WEEKDAY_LABEL } from '../../config';
 import { audit, attendanceOf, daysFor, getCourse, go, need, resolveCourse, scheduleOf, statusMap, terms, tid, today, traineesOf } from '../../lib/ctx';
-import { addDays, allowance, judgeTimes, summarize, unitPeriods, weekday, type AttStatus } from '../../lib/rules';
+import { addDays, allowance, combineStatus, judgeTimes, noCheckout, summarize, unitPeriods, weekday, type AttStatus } from '../../lib/rules';
+import { statusParts } from '../integrations/clients';
 import { dateLabel, findCol, isDate, isTime, normDate, normTime, parseCsv, pct, str, toCsv, won } from '../../lib/util';
 import type { AppEnv, Course, Ctx, Trainee } from '../../types';
 import { Badge, Card, CourseSelect, Empty, Field, Meter, Select, Shell, Stat } from '../../views/ui';
@@ -135,7 +136,16 @@ admin.get('/attendance', need('attendance.write'), async (c) => {
                         <td>
                           <input name={`note_${t.id}`} value={a?.note ?? ''} maxlength={100} />
                         </td>
-                        <td class="small muted">{a ? ({ self: '본인 입퇴실', import: '자료 업로드', manual: '직접 입력', video: '영상 강의' } as Record<string, string>)[a.source ?? 'manual'] : ''}</td>
+                        <td class="small muted">
+                          {a ? ({ self: '본인 입퇴실', import: '자료 업로드', manual: '직접 입력', video: '영상 강의' } as Record<string, string>)[a.source ?? 'manual'] : ''}
+                          {a && noCheckout(a, date, today()) ? (
+                            <div>
+                              <span class="tag r" title="입실만 있고 퇴실 기록이 없어 출석률 계산에서 결석으로 봄 (운영규정 제34조②). 퇴실 시각을 입력하거나 출석입력 요청 후 정정">
+                                퇴실 미기록, 결석 처리
+                              </span>
+                            </div>
+                          ) : null}
+                        </td>
                       </tr>
                     );
                   })}
@@ -193,7 +203,7 @@ admin.post('/attendance', need('attendance.write'), async (c) => {
 
 /* ---------- Monthly sheet ---------- */
 
-const MARK: Record<string, string> = { 출석: '○', 지각: '지', 조퇴: '조', 외출: '외', 결석: '×', 공가: '공' };
+const MARK: Record<string, string> = { 출석: '○', 지각: '지', 조퇴: '조', 외출: '외', '지각&조퇴': '지조', '지각&외출': '지외', '외출&조퇴': '외조', 결석: '×', 공가: '공' };
 
 async function monthly(c: Ctx, course: Course, month: string) {
   const days = (await scheduleOf(c, course)).filter((d) => d.startsWith(month));
@@ -313,7 +323,7 @@ admin.get('/attendance/monthly', need('attendance.write'), async (c) => {
             </tbody>
           </table>
         </div>
-        <p class="hint">○ 출석, 지 지각, 조 조퇴, 외 외출, × 결석, 공 공가(출석 인정), - 중도탈락 이후. 지각, 조퇴, 외출 {policy.lateToAbsent}회는 결석 1일로 환산.</p>
+        <p class="hint">○ 출석, 지 지각, 조 조퇴, 외 외출, 지조 지각과 조퇴(2회), × 결석, 공 공가(출석 인정), - 중도탈락 이후. 지각, 조퇴, 외출은 횟수로 세어 {policy.lateToAbsent}회를 결석 1일로 환산 (운영규정 제34조②).</p>
       </Card>
     </Shell>,
   );
@@ -512,8 +522,13 @@ admin.post('/attendance/import', need('attendance.write'), async (c) => {
     const inn = col.in >= 0 ? normTime(row[col.in] ?? '') || null : null;
     const out = col.out >= 0 ? normTime(row[col.out] ?? '') || null : null;
     const given = col.status >= 0 ? (row[col.status] ?? '').trim() : '';
-    const matched = ATT_STATUS.find((s) => given.startsWith(s));
-    const st: AttStatus = matched ?? (given.includes('인정') || given.includes('공결') ? '공가' : judgeTimes(inn, out, course.start_time, course.end_time, policy));
+    // HRD-Net status names (출석, 지각&조퇴, 100분의50미만출석, 공가 reasons ...) are read the same way as in the HRD-Net check
+    const parts = given ? statusParts(given) : [];
+    if (parts[0] === '제외') {
+      skip++;
+      continue;
+    }
+    const st: AttStatus = combineStatus(parts) ?? judgeTimes(inn, out, course.start_time, course.end_time, policy);
     stmts.push(
       c.env.DB.prepare(
         `INSERT INTO attendance (course_id, trainee_id, date, status, check_in, check_out, source, updated_by, updated_at)

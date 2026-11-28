@@ -61,6 +61,7 @@ export const PROGRAMS: Program[] = [
   { key: 'ai-depop', label: 'KDT AI 캠퍼스 (인구감소지역)', cohort: '반당 15~30명', length: '약 6개월, 프로젝트 30% 이상', retention: '5년', supported: true },
   { key: 'partner-metro', label: 'KDT 기업, 대학, 혁신 유형 (수도권)', cohort: '반당 20~40명', length: '3~7개월', retention: '5년', supported: true },
   { key: 'partner-nonmetro', label: 'KDT 기업, 대학, 혁신 유형 (비수도권)', cohort: '반당 20~40명', length: '3~7개월', retention: '5년', supported: true },
+  { key: 'partner-depop', label: 'KDT 기업, 대학, 혁신 유형 (인구감소지역)', cohort: '반당 20~40명', length: '3~7개월', retention: '5년', supported: true },
   { key: 'card', label: '국민내일배움카드 일반 과정', cohort: '반당 10~25명', length: '10일 40시간 이상, 최장 12개월', retention: '5년', supported: true },
   { key: '', label: '사업주훈련, 재직자 집체 과정', cohort: '반당 최대 60명', length: '2일 16시간 이상', retention: '3년 (내일배움카드 과정 병행 시 5년)', supported: true },
   { key: '', label: '원격훈련, 혼합훈련의 온라인 부분', cohort: '해당 없음', length: '해당 없음', retention: '3년 이상', supported: false },
@@ -126,7 +127,7 @@ export function envFile(o: PackageOptions): string {
 # One-time token for the first-run setup screen (/setup). Any random string of 16+ letters and digits
 SETUP_TOKEN=${o.setupToken}
 
-# Policy preset for the first institution: kdt, ai-metro, ai-nonmetro, ai-depop, partner-metro, partner-nonmetro, card
+# Policy preset for the first institution: kdt, ai-metro, ai-nonmetro, ai-depop, partner-metro, partner-nonmetro, partner-depop, card
 POLICY_PRESET=${o.preset}
 
 # Optional features (comma list). Empty means all. Core features are always on.

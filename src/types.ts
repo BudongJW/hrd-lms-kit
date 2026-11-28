@@ -17,7 +17,7 @@ export interface Env {
   /** Search Console and Naver Search Advisor ownership tokens (optional) */
   GOOGLE_SITE_VERIFICATION?: string;
   NAVER_SITE_VERIFICATION?: string;
-  /** Policy preset applied when the first institution is created (kdt, ai-metro, ai-nonmetro, ai-depop, partner-metro, partner-nonmetro, card) */
+  /** Policy preset applied when the first institution is created (kdt, ai-metro, ai-nonmetro, ai-depop, partner-metro, partner-nonmetro, partner-depop, card) */
   POLICY_PRESET?: string;
   /** "off" disables the AI crawler and scraper 403 check */
   BOT_POLICY?: string;
